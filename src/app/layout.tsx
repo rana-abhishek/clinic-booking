@@ -5,6 +5,7 @@ import { CLINIC } from "@/server/demo-data";
 import { getUser } from "@/server/auth";
 import { logout } from "./login/actions";
 import { Analytics } from "./Analytics";
+import { HideOnDirections, MainShell } from "./HideOnDirections";
 import "./globals.css";
 
 const literata = Literata({ subsets: ["latin"], weight: "600", variable: "--font-literata", display: "swap" });
@@ -20,6 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${literata.variable} ${publicSans.variable}`}>
       <body className="min-h-screen flex flex-col">
+        <HideOnDirections>
         <header className="border-b border-line">
           <p className="bg-ink px-4 py-2 text-center text-white">
             Demo: please don&apos;t enter real details. Everything here is made up.
@@ -38,12 +40,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+        </HideOnDirections>
+        <MainShell>{children}</MainShell>
+        <HideOnDirections>
         <footer className="border-t border-line bg-tint py-3 text-secondary">
           <div className="mx-auto max-w-5xl px-4">
             <a href="https://abhishekrana.dev/#contact" className="inline-flex min-h-11 items-center">Demo built by Abhishek Rana, want one for your clinic?</a>
           </div>
         </footer>
+        </HideOnDirections>
         <Analytics />
       </body>
     </html>
