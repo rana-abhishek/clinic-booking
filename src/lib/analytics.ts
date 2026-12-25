@@ -10,13 +10,18 @@ export function sanitizeProps(props: Record<string, unknown> = {}): Record<strin
 }
 
 let client: PostHog | null = null;
-let started = false;
+let ready: Promise<void> | undefined;
 
-export async function initAnalytics() {
+/** Idempotent. Every caller gets the same promise, so `await initAnalytics()` means the client is ready. */
+export function initAnalytics(): Promise<void> {
+  ready ??= start();
+  return ready;
+}
+
+async function start() {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
-  if (started || !key || !host) return;
-  started = true;
+  if (!key || !host) return;
   const { default: posthog } = await import("posthog-js");
   posthog.init(key, {
     api_host: host,

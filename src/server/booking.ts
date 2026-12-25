@@ -9,6 +9,9 @@ export type BookResult =
 
 export const SLOT_TAKEN = "That slot was just taken. Please choose another.";
 
+/** 23P01 = exclusion violation. 40P01 = deadlock, which Postgres can raise for two racing inserts of the same range; the loser is equally "slot taken". */
+const isSlotConflict = (e: unknown) => e instanceof PostgresError && (e.code === "23P01" || e.code === "40P01");
+
 type BookInput = {
   patientId: string;
   doctorId: string;
@@ -30,7 +33,30 @@ export async function bookAppointment(sql: Sql, i: BookInput): Promise<BookResul
       returning id`;
     return { ok: true, id: row!.id };
   } catch (e) {
-    if (e instanceof PostgresError && e.code === "23P01") {
+    if (isSlotConflict(e)) {
+      return { ok: false, reason: "slot_taken", message: SLOT_TAKEN };
+    }
+    throw e;
+  }
+}
+
+/**
+ * Moves an appointment by changing `during` in one update, so the exclusion constraint still decides races.
+ * Only the owner's still-booked appointment is touched; anything else is "invalid".
+ */
+export async function rescheduleAppointment(
+  sql: Sql, i: { id: string; patientId: string; start: Date; end: Date },
+): Promise<BookResult> {
+  if (!(i.end > i.start)) return { ok: false, reason: "invalid", message: "Invalid time range." };
+  try {
+    const rows = await sql<{ id: string }[]>`
+      update appointments
+      set during = tstzrange(${i.start.toISOString()}::timestamptz, ${i.end.toISOString()}::timestamptz, '[)'), updated_at = now()
+      where id = ${i.id} and patient_id = ${i.patientId} and status = 'booked'
+      returning id`;
+    return rows[0] ? { ok: true, id: rows[0].id } : { ok: false, reason: "invalid", message: "This appointment can no longer be changed." };
+  } catch (e) {
+    if (isSlotConflict(e)) {
       return { ok: false, reason: "slot_taken", message: SLOT_TAKEN };
     }
     throw e;

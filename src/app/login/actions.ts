@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { safeNextPath } from "@/lib/next-path";
 import { getSql } from "@/server/db";
 import { DEMO_CODE, findOrCreatePatient, parseIdentifier, sampleAccountId } from "@/server/login";
 import { clearSessionCookie, setSessionCookie } from "@/server/session";
@@ -11,7 +12,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   if (!id) return { error: "Enter a 10-digit mobile number or an email address." };
   if (String(form.get("code") ?? "").trim() !== DEMO_CODE) return { error: `Wrong code. Use ${DEMO_CODE}.` };
   await setSessionCookie(await findOrCreatePatient(getSql(), id));
-  redirect("/");
+  redirect(safeNextPath(form.get("next")));
 }
 
 export async function quickLogin(form: FormData) {
@@ -19,7 +20,7 @@ export async function quickLogin(form: FormData) {
   const userId = await sampleAccountId(getSql(), who);
   if (!userId) redirect("/login?error=nosample");
   await setSessionCookie(userId);
-  redirect(who === "admin" ? "/admin" : "/");
+  redirect(who === "admin" ? "/admin" : safeNextPath(form.get("next")));
 }
 
 export async function logout() {
