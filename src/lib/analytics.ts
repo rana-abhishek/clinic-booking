@@ -9,6 +9,20 @@ export function sanitizeProps(props: Record<string, unknown> = {}): Record<strin
   );
 }
 
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const URL_KEY = /^\$.*(url|pathname|referrer)$/i;
+
+function scrubUrl(v: string): string {
+  return (v.split(/[?#]/)[0] ?? "").replace(UUID, ":id");
+}
+
+/** Rewrites URL-like properties: strips query and hash, replaces UUID path segments with :id. */
+export function scrubUrlProps(props: Record<string, unknown> = {}): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(props).map(([k, v]) => [k, URL_KEY.test(k) && typeof v === "string" ? scrubUrl(v) : v]),
+  );
+}
+
 let client: PostHog | null = null;
 let ready: Promise<void> | undefined;
 
@@ -32,7 +46,7 @@ async function start() {
     disable_session_recording: true,
     persistence: "memory",
     person_profiles: "identified_only",
-    before_send: (e) => (e ? { ...e, properties: sanitizeProps(e.properties) } : e),
+    before_send: (e) => (e ? { ...e, properties: scrubUrlProps(sanitizeProps(e.properties)) } : e),
   });
   client = posthog;
 }

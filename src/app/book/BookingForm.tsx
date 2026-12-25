@@ -73,7 +73,7 @@ export function BookingForm({ steps, current, summary, complete, loggedIn, resch
                     <button type="button" className={`choice ${o.taken ? "choice-taken" : ""}`} aria-pressed={o.selected}
                       disabled={o.disabled} onClick={() => choose(s.key, o.value)}>
                       <span className="choice-label font-medium">{o.label}</span>
-                      {o.note && <span className="choice-note">{o.note}</span>}
+                      {(o.note || s.key === "time") && <span className="choice-note">{o.note ?? "\u00a0"}</span>}
                     </button>
                   </li>
                 ))}

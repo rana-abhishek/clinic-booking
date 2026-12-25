@@ -23,7 +23,7 @@ export default async function Home() {
   const doctors = await loadCatalog(getSql());
   const fees = doctors.flatMap((d) => d.services.map((s) => ({ doctor: d, service: s })));
   return (
-    <div className="grid gap-10 lg:grid-cols-[17rem_1fr]">
+    <div className="grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside aria-label="Clinic information" className="self-start bg-tint p-5 lg:sticky lg:top-4">
         <h1 className="font-heading text-2xl">{CLINIC.name}</h1>
         <address className="mt-3 not-italic">
@@ -42,7 +42,7 @@ export default async function Home() {
         <p className="mt-2"><strong>Pay at clinic.</strong> Nothing to pay online.</p>
       </aside>
 
-      <div className="space-y-12">
+      <div className="min-w-0 space-y-12">
         <section aria-labelledby="intro">
           <h2 id="intro" className="font-heading text-3xl">See a doctor without the phone queue</h2>
           <p className="mt-3 text-secondary">Choose a service, a doctor and a time. It takes about a minute.</p>
@@ -90,7 +90,7 @@ export default async function Home() {
         <section aria-labelledby="timetable">
           <h2 id="timetable" className="font-heading text-2xl">Weekly timetable</h2>
           <p className="mt-2 text-secondary">Who is in on which day. Special days off are shown when you book.</p>
-          <div className="mt-4 overflow-x-auto" role="region" aria-labelledby="timetable" tabIndex={0}>
+          <div className="mt-4 overflow-x-auto" role="region" aria-label="Weekly timetable, scrollable" tabIndex={0}>
             <table className="w-full min-w-[34rem] text-left">
               <thead>
                 <tr className="border-b-2 border-ink">

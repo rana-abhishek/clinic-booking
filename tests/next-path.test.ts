@@ -22,6 +22,11 @@ describe("safeNextPath (open-redirect guard)", () => {
     expect(safeNextPath(v)).toBe("/");
   });
 
+  it.each(["/%2F%2Fevil.example", "/%5Cevil.example", "%2F%2Fevil.example"])("stays same-origin for encoded %s", (v) => {
+    const r = safeNextPath(v);
+    expect(r === "/" || new URL(r, "http://x").origin === "http://x").toBe(true);
+  });
+
   it("falls back to / for non-strings", () => {
     expect(safeNextPath(null)).toBe("/");
     expect(safeNextPath(undefined)).toBe("/");
