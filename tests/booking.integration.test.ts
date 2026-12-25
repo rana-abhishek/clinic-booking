@@ -1,6 +1,6 @@
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bookAppointment, cancelAppointment } from "../src/server/booking";
+import { bookAppointment, cancelAppointment, rescheduleAppointment, type BookResult } from "../src/server/booking";
 import { resetDemoData } from "../src/server/demo-data";
 import { freshSchema, startTestDb, type TestDb } from "./db";
 
@@ -70,5 +70,75 @@ describe("double-booking guard (real Postgres)", () => {
     expect(docs).toBe(4);
     expect(admins).toBeGreaterThanOrEqual(1);
     await resetDemoData(sql); // idempotent
+  });
+
+  describe("repeated races never surface a raw error", () => {
+    const open = () => {
+      const c = postgres(db.url, { prepare: false, max: 1, onnotice: () => {} });
+      connections.push(c);
+      return c;
+    };
+    const slot = (n: number) => {
+      const start = new Date(Date.UTC(2040, 0, 1, 5, 0) + n * 30 * 60_000);
+      return { start, end: new Date(start.getTime() + 20 * 60_000) };
+    };
+    // Each iteration gets its own slot; seeded base slots are in the 2030s so these never overlap them.
+    let next = 0;
+    const fresh = () => slot(next++);
+
+    async function check(results: BookResult[], doctorId: string, start: Date) {
+      expect(results.filter((r) => r.ok)).toHaveLength(1);
+      expect(results.find((r) => !r.ok)).toMatchObject({ ok: false, reason: "slot_taken" });
+      const [{ count }] = (await sql`select count(*)::int as count from appointments where doctor_id = ${doctorId} and lower(during) = ${start} and status <> 'cancelled'`) as unknown as [{ count: number }];
+      expect(count).toBe(1);
+    }
+
+    async function parked(patientId: string, doctorId: string, serviceId: string) {
+      const { start, end } = fresh();
+      const r = await bookAppointment(sql, { patientId, doctorId, serviceId, start, end });
+      if (!r.ok) throw new Error("setup booking failed");
+      return r.id;
+    }
+
+    it("50 simultaneous bookings of one slot", async () => {
+      const { doctorId, serviceId, p1, p2 } = await ids();
+      const a = open(), b = open();
+      for (let i = 0; i < 50; i++) {
+        const { start, end } = fresh();
+        const results = await Promise.all([
+          bookAppointment(a, { patientId: p1, doctorId, serviceId, start, end }),
+          bookAppointment(b, { patientId: p2, doctorId, serviceId, start, end }),
+        ]);
+        await check(results, doctorId, start);
+      }
+    });
+
+    it("50 simultaneous reschedules into one free slot", async () => {
+      const { doctorId, serviceId, p1, p2 } = await ids();
+      const a = open(), b = open();
+      for (let i = 0; i < 50; i++) {
+        const [id1, id2] = [await parked(p1, doctorId, serviceId), await parked(p2, doctorId, serviceId)];
+        const { start, end } = fresh();
+        const results = await Promise.all([
+          rescheduleAppointment(a, { id: id1, patientId: p1, start, end }),
+          rescheduleAppointment(b, { id: id2, patientId: p2, start, end }),
+        ]);
+        await check(results, doctorId, start);
+      }
+    });
+
+    it("20 simultaneous book-versus-reschedule races for one slot", async () => {
+      const { doctorId, serviceId, p1, p2 } = await ids();
+      const a = open(), b = open();
+      for (let i = 0; i < 20; i++) {
+        const id = await parked(p2, doctorId, serviceId);
+        const { start, end } = fresh();
+        const results = await Promise.all([
+          bookAppointment(a, { patientId: p1, doctorId, serviceId, start, end }),
+          rescheduleAppointment(b, { id, patientId: p2, start, end }),
+        ]);
+        await check(results, doctorId, start);
+      }
+    });
   });
 });
