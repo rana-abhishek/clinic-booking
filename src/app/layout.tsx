@@ -25,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </p>
         <header className="border-b border-line">
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <Link href="/" className="font-heading text-xl text-ink no-underline">{CLINIC.name}</Link>
+            <Link href="/" className="font-heading text-xl text-ink no-underline inline-flex min-h-11 items-center">{CLINIC.name}</Link>
             <nav aria-label="Account" className="flex items-center gap-4">
               {user ? (
                 <>
@@ -39,9 +39,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-line bg-tint px-4 py-5 text-secondary">
-          <div className="mx-auto max-w-4xl">
-            <a href="https://abhishekrana.dev/#contact">Demo built by Abhishek Rana, want one for your clinic?</a>
+        <footer className="border-t border-line bg-tint py-3 text-secondary">
+          <div className="mx-auto max-w-4xl px-4">
+            <a href="https://abhishekrana.dev/#contact" className="inline-flex min-h-11 items-center">Demo built by Abhishek Rana, want one for your clinic?</a>
           </div>
         </footer>
         <Analytics />

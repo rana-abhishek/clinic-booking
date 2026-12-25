@@ -9,6 +9,7 @@ export function LoginForm({ demoCode }: { demoCode: string }) {
       <div>
         <label htmlFor="identifier" className="block font-medium">Mobile number or email</label>
         <input id="identifier" name="identifier" autoComplete="off" inputMode="email" className="field" required
+          aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "login-error" : undefined} />
       </div>
       <div>

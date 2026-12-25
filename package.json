@@ -12,8 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "tsx scripts/migrate.ts",
-    "make-admin": "tsx scripts/make-admin.ts",
+    "db:migrate": "tsx scripts/migrate.mts",
+    "make-admin": "tsx scripts/make-admin.mts",
     "typegen": "next typegen"
   },
   "dependencies": {
