@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useTransition } from "react";
+import { useActionState, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { trackEvent, initAnalytics } from "@/lib/analytics";
 import { bookPath } from "@/lib/format";
@@ -26,8 +26,10 @@ export function BookingForm({ steps, current, summary, complete, loggedIn, resch
   const [, startTransition] = useTransition();
   const [state, action, pending] = useActionState<BookState, FormData>(submitBooking, {});
 
+  const startedSent = useRef(false);
   useEffect(() => {
-    if (reschedule) return;
+    if (reschedule || startedSent.current) return;
+    startedSent.current = true;
     void initAnalytics().then(() => trackEvent("booking_started", { service: current.service, doctor: current.doctor }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

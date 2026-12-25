@@ -63,7 +63,7 @@ export default async function Home() {
 
         <section aria-labelledby="fees">
           <h2 id="fees" className="font-heading text-2xl">Fees</h2>
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 overflow-x-auto" role="region" aria-label="Fees, scrollable" tabIndex={0}>
             <table className="w-full min-w-[28rem] text-left">
               <caption className="sr-only">Fee for each service, in rupees</caption>
               <thead><tr className="border-b-2 border-ink"><th scope="col" className="py-2 pr-3">Service</th><th scope="col" className="py-2 pr-3">Doctor</th><th scope="col" className="py-2 pr-3">Time</th><th scope="col" className="py-2 text-right">Fee</th></tr></thead>
