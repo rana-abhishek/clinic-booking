@@ -7,14 +7,19 @@ Stack: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Postgres (Supabase) via
 > **Warning: the login is a shared-code demo login and is NOT safe for production.** The "code" is shown on the login page and works for every account. Anyone can sign in as any mobile number or email, and there are one-click sample patient and admin accounts. Do not enter real details, and do not reuse this login for a real clinic.
 
 ## Local setup
+No Docker needed. `db:local` starts a throwaway Postgres (via `embedded-postgres`), migrates it, loads the sample data and prints the variables to use.
 ```bash
 source ~/.nvm/nvm.sh && nvm use     # Node 22.17.0
 npm ci
-cp .env.example .env.local          # fill in the values below
-npm run db:migrate
-npm run dev
+npm run db:local                    # leave running; copy the printed DATABASE_URL, MIGRATION_DATABASE_URL, SESSION_SECRET into .env.local
+npm run dev                         # in a second terminal
 ```
-Seed the sample clinic with `resetDemoData(sql)` from `src/server/demo-data.ts` (stage 5 adds a button and a nightly job). The sample accounts are `asha.sample@example.com` (patient) and `frontdesk.sample@example.com` (admin).
+To use a real database instead (for example Supabase), copy `.env.example` to `.env.local`, fill it in, then:
+```bash
+npm run db:migrate    # apply migrations
+npm run db:seed       # truncate and reseed the demo clinic (resetDemoData). Wipes all data!
+```
+The sample accounts are `asha.sample@example.com` (patient) and `frontdesk.sample@example.com` (admin); the login page has "Try as" buttons for both.
 
 ## Environment variables (names only)
 - `DATABASE_URL`: Supabase transaction-pooler URL, used by the app at runtime
@@ -37,7 +42,7 @@ update users set is_admin = true where email = 'you@example.com' or phone = '900
 ```
 
 ## Scripts
-`dev`, `build`, `lint`, `typecheck`, `test`, `db:migrate`, `make-admin`.
+`dev`, `build`, `lint`, `typecheck`, `test`, `db:migrate`, `db:seed`, `db:local`, `make-admin`.
 
 ## Demo limits
 - Double booking is prevented by a Postgres exclusion constraint. Patients can book up to 30 days ahead, at least 1 hour before the slot, and cancel or reschedule until 2 hours before.

@@ -14,7 +14,9 @@
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.mts",
     "make-admin": "tsx scripts/make-admin.mts",
-    "typegen": "next typegen"
+    "typegen": "next typegen",
+    "db:seed": "tsx scripts/seed.mts",
+    "db:local": "tsx scripts/local-db.mts"
   },
   "dependencies": {
     "jose": "^6.3.1",
