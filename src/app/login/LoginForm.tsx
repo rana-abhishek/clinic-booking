@@ -2,10 +2,11 @@
 import { useActionState } from "react";
 import { login, type LoginState } from "./actions";
 
-export function LoginForm({ demoCode }: { demoCode: string }) {
+export function LoginForm({ demoCode, next }: { demoCode: string; next: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
   return (
     <form action={action} className="mt-6 space-y-5" noValidate>
+      <input type="hidden" name="next" value={next} />
       <div>
         <label htmlFor="identifier" className="block font-medium">Mobile number or email</label>
         <input id="identifier" name="identifier" autoComplete="off" inputMode="email" className="field" required

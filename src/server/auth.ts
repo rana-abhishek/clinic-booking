@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getSql } from "./db";
 import { currentUserId } from "./session";
 
+export const loginPath = (next?: string) => (next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+
 export type User = { id: string; displayName: string; isAdmin: boolean };
 
 export class ForbiddenError extends Error {
@@ -19,9 +21,10 @@ export async function getUser(): Promise<User | null> {
   return row ? { id: row.id, displayName: row.display_name, isAdmin: row.is_admin } : null;
 }
 
-export async function requireUser(): Promise<User> {
+/** Redirects to login. `next` (a same-site path) brings the visitor back afterwards. */
+export async function requireUser(next?: string): Promise<User> {
   const user = await getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(loginPath(next));
   return user;
 }
 

@@ -20,11 +20,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${literata.variable} ${publicSans.variable}`}>
       <body className="min-h-screen flex flex-col">
-        <p className="bg-ink px-4 py-2 text-center text-white">
-          Demo: please don&apos;t enter real details. Everything here is made up.
-        </p>
         <header className="border-b border-line">
-          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <p className="bg-ink px-4 py-2 text-center text-white">
+            Demo: please don&apos;t enter real details. Everything here is made up.
+          </p>
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
             <Link href="/" className="font-heading text-xl text-ink no-underline inline-flex min-h-11 items-center">{CLINIC.name}</Link>
             <nav aria-label="Account" className="flex items-center gap-4">
               {user ? (
@@ -38,9 +38,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
         <footer className="border-t border-line bg-tint py-3 text-secondary">
-          <div className="mx-auto max-w-4xl px-4">
+          <div className="mx-auto max-w-5xl px-4">
             <a href="https://abhishekrana.dev/#contact" className="inline-flex min-h-11 items-center">Demo built by Abhishek Rana, want one for your clinic?</a>
           </div>
         </footer>
