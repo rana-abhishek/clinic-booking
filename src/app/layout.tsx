@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Literata, Public_Sans } from "next/font/google";
+import { CLINIC } from "@/server/demo-data";
+import { getUser } from "@/server/auth";
+import { logout } from "./login/actions";
+import { Analytics } from "./Analytics";
+import "./globals.css";
+
+const literata = Literata({ subsets: ["latin"], weight: "600", variable: "--font-literata", display: "swap" });
+const publicSans = Public_Sans({ subsets: ["latin"], variable: "--font-public-sans", display: "swap" });
+
+export const metadata: Metadata = {
+  title: { default: `${CLINIC.name} (demo)`, template: `%s · ${CLINIC.name} (demo)` },
+  description: "A clinic appointment booking demo. Everything here is made up.",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getUser().catch(() => null);
+  return (
+    <html lang="en" className={`${literata.variable} ${publicSans.variable}`}>
+      <body className="min-h-screen flex flex-col">
+        <p className="bg-ink px-4 py-2 text-center text-white">
+          Demo: please don&apos;t enter real details. Everything here is made up.
+        </p>
+        <header className="border-b border-line">
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <Link href="/" className="font-heading text-xl text-ink no-underline">{CLINIC.name}</Link>
+            <nav aria-label="Account" className="flex items-center gap-4">
+              {user ? (
+                <>
+                  {user.isAdmin && <Link href="/admin" className="inline-flex min-h-11 items-center">Admin</Link>}
+                  <form action={logout}><button className="btn-secondary">Log out</button></form>
+                </>
+              ) : (
+                <Link href="/login" className="inline-flex min-h-11 items-center">Log in</Link>
+              )}
+            </nav>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">{children}</main>
+        <footer className="border-t border-line bg-tint px-4 py-5 text-secondary">
+          <div className="mx-auto max-w-4xl">
+            <a href="https://abhishekrana.dev/#contact">Demo built by Abhishek Rana, want one for your clinic?</a>
+          </div>
+        </footer>
+        <Analytics />
+      </body>
+    </html>
+  );
+}
