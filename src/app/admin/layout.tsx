@@ -1,0 +1,12 @@
+import { notFound } from "next/navigation";
+import { ForbiddenError, requireAdmin } from "@/server/auth";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  try {
+    await requireAdmin(); // guard; every admin page and server action must also call it
+  } catch (e) {
+    if (e instanceof ForbiddenError) notFound();
+    throw e;
+  }
+  return <div>{children}</div>;
+}
