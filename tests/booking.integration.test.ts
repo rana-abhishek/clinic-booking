@@ -57,8 +57,10 @@ describe("double-booking guard (real Postgres)", () => {
   });
 
   it("locks down the tables: RLS on, no policies", async () => {
-    const rls = await sql`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relname <> 'schema_migrations' and not relrowsecurity`;
+    const rls = await sql`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`;
     expect(rls).toHaveLength(0);
+    const open = await sql`select r.rolname, c.relname from pg_roles r, pg_class c where r.rolname in ('anon', 'authenticated') and c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and has_table_privilege(r.rolname, c.oid, 'SELECT,INSERT,UPDATE,DELETE')`;
+    expect(open).toHaveLength(0);
     const policies = await sql`select 1 from pg_policies where schemaname = 'public'`;
     expect(policies).toHaveLength(0);
   });

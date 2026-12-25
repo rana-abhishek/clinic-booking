@@ -27,6 +27,9 @@ export async function startTestDb(): Promise<TestDb> {
 export async function freshSchema(url: string): Promise<Sql> {
   const admin = postgres(url, { prepare: false, max: 1, onnotice: () => {} });
   await admin.unsafe("drop schema public cascade; create schema public;");
+  for (const role of ["anon", "authenticated"]) {
+    await admin.unsafe(`do $$ begin if not exists (select 1 from pg_roles where rolname = '${role}') then create role ${role} nologin; end if; end $$;`);
+  }
   await migrate(admin);
   await admin.end();
   return postgres(url, { prepare: false, max: 6, onnotice: () => {} });

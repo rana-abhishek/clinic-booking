@@ -1,4 +1,4 @@
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 
 const PII_KEYS = /name|phone|mobile|email|identifier|contact/i;
 
@@ -9,13 +9,15 @@ export function sanitizeProps(props: Record<string, unknown> = {}): Record<strin
   );
 }
 
+let client: PostHog | null = null;
 let started = false;
 
-export function initAnalytics() {
+export async function initAnalytics() {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
   if (started || !key || !host) return;
   started = true;
+  const { default: posthog } = await import("posthog-js");
   posthog.init(key, {
     api_host: host,
     autocapture: false,
@@ -27,9 +29,10 @@ export function initAnalytics() {
     person_profiles: "identified_only",
     before_send: (e) => (e ? { ...e, properties: sanitizeProps(e.properties) } : e),
   });
+  client = posthog;
 }
 
 export function trackEvent(name: string, props?: Record<string, unknown>) {
-  if (!started) return;
-  posthog.capture(name, sanitizeProps(props));
+  if (!client) return;
+  client.capture(name, sanitizeProps(props));
 }

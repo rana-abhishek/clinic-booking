@@ -1,3 +1,4 @@
+import "server-only";
 import type { Sql } from "postgres";
 import { DEMO_ADMIN_EMAIL, DEMO_PATIENT_EMAIL } from "./demo-data";
 
