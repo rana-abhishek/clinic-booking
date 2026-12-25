@@ -24,7 +24,7 @@ export type Chosen = { doctor: Doctor; service: ServiceRow; start: Date; end: Da
  * Taken times pass here on purpose: the database constraint is what rejects them.
  * Only `date` and `time` are read from the client; the end always comes from the service duration.
  */
-async function resolveSlot(
+export async function resolveSlot(
   sql: Sql, doctor: Doctor, service: ServiceRow, rawDate: unknown, rawTime: unknown, now: Date, excludeAppointmentId?: string,
 ): Promise<Chosen | BookResult> {
   const date = str(rawDate);
@@ -37,7 +37,7 @@ async function resolveSlot(
   return { doctor, service, start, end: new Date(start.getTime() + service.durationMinutes * 60_000) };
 }
 
-const isChosen = (v: Chosen | BookResult): v is Chosen => "doctor" in v;
+export const isChosen = (v: Chosen | BookResult): v is Chosen => "doctor" in v;
 
 export type ConfirmResult = BookResult & { analytics?: { service: string; doctor: string; days_ahead: number } };
 
