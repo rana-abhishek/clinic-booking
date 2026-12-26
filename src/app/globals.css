@@ -296,3 +296,72 @@ body {
 @media (max-width: 1080px) { .a-hide-sm { display: none; } }
 .a-days-row li, .a-slots li { display: contents; }
 .a-rail a::first-letter { text-transform: uppercase; }
+
+/* admin: navigation, Today, Calendar */
+.a-adm { font-size: 1.0625rem; padding-top: 24px; }
+.a-adm .a-pagehead { margin-bottom: 24px; }
+.a-adm h1 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
+.a-adm-nav { margin-bottom: 32px; border-bottom: 1px solid var(--a-rule); overflow-x: auto; scrollbar-width: thin; }
+.a-adm-nav ul { display: flex; flex-wrap: nowrap; gap: 24px; min-width: max-content; }
+.a-adm-nav a { display: flex; align-items: center; min-height: 48px; border-bottom: 3px solid transparent; color: var(--a-ink); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.a-adm-nav a:hover { color: var(--a-green); }
+.a-adm-nav a[aria-current="page"] { color: var(--a-green); border-bottom-color: var(--a-green); font-weight: 600; }
+.a-adm-datebar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 24px; }
+.a-adm-dateform { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-left: auto; }
+.a-adm-dateform .a-label { flex-basis: 100%; margin: 0; font-size: 0.9rem; }
+.a-adm-dateform .a-input { width: auto; }
+.a-adm-counts { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--a-ink); border-bottom: 1px solid var(--a-rule); margin: 0 0 32px; }
+.a-adm-counts div { padding: 16px 16px 16px 0; }
+.a-adm-counts dt { color: var(--a-muted); font-size: 0.95rem; }
+.a-adm-counts dd { margin: 0; font-family: var(--a-serif); font-size: 2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.a-adm-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px 32px; align-items: start; }
+.a-adm-col { min-width: 0; }
+.a-adm-col h2 { font-size: 1.35rem; padding-bottom: 8px; border-bottom: 1px solid var(--a-ink); }
+.a-adm-empty { padding: 16px 0; }
+.a-adm-row { padding: 16px 0; border-bottom: 1px solid var(--a-rule); }
+.a-adm-row:focus-visible { outline-offset: 0; }
+.a-adm-row[data-status="cancelled"] .a-adm-patient { text-decoration: line-through; }
+.a-adm-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.a-adm-time { font-family: var(--a-serif); font-size: 1.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.a-adm-patient { font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+.a-adm-status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
+.a-sdot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 999px; background: var(--a-green); border: 2px solid var(--a-green); }
+.a-sdot-completed { background: var(--a-muted); border-color: var(--a-muted); }
+.a-sdot-cancelled { background: var(--a-clay); border-color: var(--a-clay); }
+.a-sdot-no_show { background: transparent; border-color: var(--a-ink); }
+.a-adm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.a-adm-confirm { margin-top: 12px; padding: 12px 16px; border-left: 3px solid var(--a-clay); background: #f8ebe5; border-radius: 0 10px 10px 0; }
+.a-adm-filters { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.a-adm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.a-adm-chips .a-chip { flex-direction: row; min-height: 44px; text-decoration: none; }
+.a-adm-chips .a-chip[aria-current="page"] { background: var(--a-green); border-color: var(--a-green); color: #fff; }
+.a-cal { overflow: auto; max-width: 100%; max-height: 70vh; border: 1px solid var(--a-rule); border-radius: 10px; background: #fff; }
+.a-cal-grid { display: grid; min-width: min-content; }
+.a-cal-corner, .a-cal-head { position: sticky; top: 0; z-index: 3; background: var(--a-paper-2); border-bottom: 1px solid var(--a-edge); padding: 8px 10px; }
+.a-cal-corner { left: 0; z-index: 4; }
+.a-cal-head { display: flex; flex-direction: column; border-left: 1px solid var(--a-rule); line-height: 1.3; }
+.a-cal-head small { color: var(--a-muted); font-size: 0.9rem; }
+.a-cal-axis { position: sticky; left: 0; z-index: 2; background: var(--a-paper-2); }
+.a-cal-axis span { position: absolute; right: 10px; transform: translateY(-50%); font-size: 0.85rem; color: var(--a-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.a-cal-axis span:first-child { transform: none; top: 4px !important; }
+.a-cal-col { position: relative; border-left: 1px solid var(--a-rule); }
+.a-cal-col[data-off="true"] { background: var(--a-paper-2); }
+.a-cal-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--a-rule); }
+.a-cal-block { position: absolute; z-index: 1; overflow: hidden; padding: 2px 8px; background: var(--a-paper); border: 1px solid var(--a-rule); border-left: 5px solid var(--a-green); border-radius: 4px; font-size: 0.9rem; line-height: 1.25; display: flex; flex-direction: column; min-width: 0; }
+.a-cal-block[data-status="completed"] { border-left-color: var(--a-muted); }
+.a-cal-block[data-status="cancelled"] { border-left-color: var(--a-clay); border-left-style: dashed; }
+.a-cal-block[data-status="cancelled"] .a-cal-n { text-decoration: line-through; }
+.a-cal-block[data-status="no_show"] { border-left-color: var(--a-ink); border-left-style: double; }
+.a-cal-t { display: flex; gap: 6px; flex-wrap: nowrap; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.a-cal-s { color: var(--a-muted); font-weight: 500; }
+.a-cal-n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-cal-v { color: var(--a-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-adm-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font-size: 0.95rem; }
+.a-adm-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.a-skel-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+@media (max-width: 640px) {
+  .a-adm-counts { grid-template-columns: repeat(2, 1fr); }
+  .a-adm-dateform { margin-left: 0; width: 100%; }
+  .a-adm-datebar .a-btn { flex: 1; }
+  .a-adm-nav ul { gap: 20px; }
+}

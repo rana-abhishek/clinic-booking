@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ForbiddenError, requireAdmin } from "@/server/auth";
+import { AdminNav } from "./AdminNav";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   try {
@@ -8,5 +9,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     if (e instanceof ForbiddenError) notFound();
     throw e;
   }
-  return <div className="a-wrap a-page">{children}</div>;
+  return (
+    <div className="a-wrap a-page a-adm">
+      <AdminNav />
+      {children}
+    </div>
+  );
 }
