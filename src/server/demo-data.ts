@@ -1,6 +1,7 @@
 import type { Sql } from "postgres";
 import { generateSlots, type WeeklyHours } from "../lib/slots";
 import { addDays, fromIst, istDate } from "../lib/time";
+import { recordReminders } from "./reminder-log";
 
 // Seed data: reserved example.com emails and 000000000x phone numbers. The numbers start with 0, so they are not valid
 // Indian mobiles (login accepts only 6-9 first) and cannot belong to anyone. The login screen stays on the demo code.
@@ -52,7 +53,7 @@ const hoursFor = (days: readonly number[]): WeeklyHours[] =>
       : { weekday, start: "09:00", end: "18:00", lunchStart: "13:00", lunchEnd: "14:00" },
   );
 
-/** Truncates every table and reseeds the demo clinic, in one transaction. */
+/** Truncates every table and reseeds the demo clinic (with sample reminder log rows), in one transaction. */
 export async function resetDemoData(sql: Sql, now: Date = new Date()) {
   await sql.begin(async (tx) => {
     await tx`truncate reminder_log, appointments, days_off, weekly_hours, services, doctors, users restart identity cascade`;
@@ -93,10 +94,11 @@ export async function resetDemoData(sql: Sql, now: Date = new Date()) {
       for (const idx of [2, 7, 12]) {
         const slot = slots[idx];
         if (!slot) continue;
-        await tx`insert into appointments (patient_id, doctor_id, service_id, during, status, source)
+        const [appt] = await tx<{ id: string }[]>`insert into appointments (patient_id, doctor_id, service_id, during, status, source)
           values (${patientIds[n++ % patientIds.length]!}, ${s.doctorId}, ${s.serviceId},
                   tstzrange(${slot.start.toISOString()}::timestamptz, ${slot.end.toISOString()}::timestamptz, '[)'),
-                  'booked', ${idx === 7 ? "phone" : "online"})`;
+                  'booked', ${idx === 7 ? "phone" : "online"}) returning id`;
+        await recordReminders(tx, appt!.id, "booked", now); // sample messages so the Reminder log is not empty after a reset
         booked[i]!.push(slot);
       }
     }

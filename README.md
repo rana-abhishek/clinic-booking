@@ -28,7 +28,6 @@ A public demo of an online appointment booking site for a small, fictional clini
 - [How the agents work on this repo](#how-the-agents-work-on-this-repo)
 - [Contributing](#contributing)
 - [Troubleshooting](#troubleshooting)
-- [Planned](#planned)
 
 ## Features
 
@@ -43,7 +42,9 @@ A public demo of an online appointment booking site for a small, fictional clini
 Sign in with the sample admin account. Every admin page and action re-checks the admin role on the server.
 - **Today** (`/admin`): one column per doctor for a chosen day, with status counts. Mark an appointment completed, no-show or cancelled.
 - **Calendar** (`/admin/calendar`): day view for all doctors or one doctor, and a week view for one doctor.
-- The server logic for rescheduling, walk-ins, services, weekly hours, days off and the reminder log is merged and tested (`src/server/admin.ts`), but its screens are not built yet. See [Planned](#planned).
+- **Appointments** (`/admin/appointments`): search, reschedule, cancel and add walk-in or phone bookings. **Doctors and hours** (`/admin/doctors`): services, weekly hours and days off.
+- **Reminder log** (`/admin/reminders`): every simulated message with when it would go out, appointment, kind and channel, filterable and paged. Nothing is ever sent.
+- **Reset demo** button (bottom of every admin page, with a confirm step): restores the sample data and logs everyone out. It calls the admin-only server action `adminResetDemo`.
 
 ## Tech stack
 | Area | Choice |
@@ -196,6 +197,7 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
 - `MIGRATION_DATABASE_URL`: direct or session-pooler URL, used by `db:migrate`, `db:seed` and `make-admin`
 - `SESSION_SECRET`: 32+ random characters, signs the session cookie
 - `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`: optional; analytics does nothing if missing
+- `CRON_SECRET`: random secret (16+ characters). Vercel Cron sends it as `Authorization: Bearer ...` to `/api/cron/reset`; without it that route always answers 401
 - `TEST_DATABASE_URL`: throwaway Postgres for tests (CI provides it; locally `embedded-postgres` is used if empty)
 
 ## Database, migrations and seed data
@@ -214,7 +216,8 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
 ## Demo login and demo limits
 - The login page shows the shared demo code and has "Try as" buttons for the sample accounts: `asha@example.com` (patient) and `frontdesk@example.com` (admin). Any other valid mobile number or email signs in as a new patient. Admins never come from the login.
 - Double booking is prevented by the Postgres exclusion constraint `appointments_no_overlap`. Patients can book up to 30 days ahead, at least 1 hour before the slot, and cancel or reschedule until 2 hours before.
-- Reminders are only a table (`reminder_log`); nothing is ever sent. All data is fictional and is reset periodically.
+- Reminders are simulated: booking, 24 hour and 2 hour reminders, reschedule and cancel messages (WhatsApp/SMS and email, IST times, "Pay at clinic") are written to `reminder_log` in the same transaction as the booking change (`src/lib/reminders.ts`, `src/server/reminder-log.ts`). Nothing is ever sent. Patients see a preview on their appointment page.
+- **Nightly reset:** a Vercel Cron job (`vercel.json`, daily at 21:30 UTC, 3:00 am IST; Hobby plans allow daily only) calls `GET /api/cron/reset`, which requires `Authorization: Bearer $CRON_SECRET` (constant-time check, 401 otherwise, refuses if `CRON_SECRET` is unset) and then reseeds the sample data. Set `CRON_SECRET` in the Vercel project settings. All data is fictional.
 - Supabase free plan (checked 2026-12-25 on supabase.com/pricing and the billing docs): 500 MB database per project; 2 active free projects (paused projects do not count); free projects are paused after 1 week of inactivity (can be unpaused manually); 5 GB egress; no automatic backups. Check current limits before relying on them.
 
 ## CI/CD and deployment
@@ -270,8 +273,3 @@ Most changes are made by AI agents managed in Paperclip, under the rules in [`AG
 - **"Try as" button says the sample account is unavailable**: the database is not seeded. Run `npm run db:seed`.
 - **Pages hang after the site was idle**: the app replaces its database pool after a short idle period to avoid dead sockets on Vercel (see `src/server/db.ts`).
 - **Supabase project paused**: unpause it in the Supabase dashboard (free projects pause after a week of inactivity).
-
-## Planned
-Not built in `main` yet:
-- Admin **Appointments** search and **Doctors and hours** screens (open pull request #11). Until then their pages show "This screen is coming next."
-- Admin **Reminder log** screen. The table and read query exist, but nothing writes reminders yet.
