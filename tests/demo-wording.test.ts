@@ -23,7 +23,7 @@ vi.mock("@/server/clinic", async (orig) => {
     services: d.services.map(([name, minutes, rupees], j) => ({ id: `s${i}${j}`, doctorId: `d${i}`, name, slug: name.toLowerCase().replace(/\W+/g, "-"), durationMinutes: minutes, feePaise: rupees * 100 })),
     hours: [],
   }));
-  return { ...real, loadCatalog: async () => catalog, loadSlotView: async () => ({ daysOff: new Set<string>(), rule: [], isFree: () => false }) };
+  return { ...real, loadCatalog: async () => catalog, loadSlotView: async () => ({ daysOff: new Set<string>(), rule: [], isFree: () => false }), loadNextAvailable: async () => new Map() };
 });
 
 const FORBIDDEN = /demo|made up|sample|fictional/i;

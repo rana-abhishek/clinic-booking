@@ -14,6 +14,6 @@ declare global {
 export function getSql() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  globalThis.__sql ??= postgres(url, { prepare: false, max: 5, connect_timeout: 10, idle_timeout: 10, max_lifetime: 300 });
+  globalThis.__sql ??= postgres(url, { prepare: false, max: 3, connect_timeout: 10, idle_timeout: 10, max_lifetime: 300 });
   return globalThis.__sql;
 }

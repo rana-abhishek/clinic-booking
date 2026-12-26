@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { bookPath, formatDay, formatRupees, formatTime12 } from "@/lib/format";
-import { addDays, istDate } from "@/lib/time";
 import { getSql } from "@/server/db";
-import { loadCatalog, loadSlotView, type Doctor } from "@/server/clinic";
+import { loadCatalog, loadNextAvailable } from "@/server/clinic";
 import { CLINIC } from "@/server/demo-data";
 import { CourtyardArt } from "./_components/Art";
 import { Avatar } from "./_components/Avatar";
@@ -17,20 +16,11 @@ const STEPS = [
 ];
 const BRING = ["Any earlier prescriptions or reports", "A list of the medicines you take now", "Your phone, so we can find your booking"];
 
-async function nextAvailable(sql: ReturnType<typeof getSql>, d: Doctor, now: Date) {
-  const service = d.services[0];
-  if (!service) return null;
-  const view = await loadSlotView(sql, d, service, now);
-  const limit = addDays(istDate(now), WINDOW_DAYS);
-  const slot = view.rule.find((s) => s.date <= limit && view.isFree(s));
-  return slot ? { slot, service } : null;
-}
-
 export default async function Home() {
   const sql = getSql();
   const now = new Date();
   const doctors = await loadCatalog(sql);
-  const next = await Promise.all(doctors.map((d) => nextAvailable(sql, d, now)));
+  const next = await loadNextAvailable(sql, doctors, now, WINDOW_DAYS);
   const fees = doctors.flatMap((d) => d.services.map((s) => ({ doctor: d, service: s })));
   return (
     <div className="a-wrap">
@@ -74,8 +64,8 @@ export default async function Home() {
           <p>Each doctor has set days at the clinic.</p>
         </header>
         <ul className="a-doctors">
-          {doctors.map((d, i) => {
-            const n = next[i];
+          {doctors.map((d) => {
+            const n = next.get(d.id);
             return (
               <li key={d.id}>
                 <Avatar initials={d.initials} size={64} />
