@@ -394,7 +394,7 @@ body {
 .a-adm-open input { width: 24px; height: 24px; accent-color: var(--a-green); }
 .a-adm-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .a-adm-times .a-field { margin: 0; }
-.a-adm-times .a-field label { font-size: 0.85rem; margin-bottom: 2px; }
+.a-adm-times .a-field label { font-size: 0.85rem; margin-bottom: 2px; display: block; min-height: 24px; }
 .a-adm-times .a-input { padding: 4px 8px; }
 .a-adm-offrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .a-adm-offform { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 0 12px; align-items: end; margin-top: 16px; }
