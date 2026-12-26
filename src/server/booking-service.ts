@@ -3,7 +3,7 @@ import type { Sql } from "postgres";
 import { canChangeAppointment } from "../lib/cancel-rule";
 import { daysAhead, slugify } from "../lib/format";
 import { fromIst } from "../lib/time";
-import { bookAppointment, rescheduleAppointment, type BookResult } from "./booking";
+import { bookAppointment, cancelAppointment, rescheduleAppointment, type BookResult } from "./booking";
 import { findOffering, loadCatalog, loadSlotView, type Doctor, type ServiceRow } from "./clinic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,7 +51,7 @@ export async function confirmBooking(sql: Sql, patientId: string, raw: Record<st
   const chosen = await resolveSlot(sql, offering.doctor, offering.service, raw.date, raw.time, now);
   if (!isChosen(chosen)) return chosen;
   const res = await bookAppointment(sql, {
-    patientId, doctorId: chosen.doctor.id, serviceId: chosen.service.id, start: chosen.start, end: chosen.end,
+    patientId, doctorId: chosen.doctor.id, serviceId: chosen.service.id, start: chosen.start, end: chosen.end, now,
   });
   return res.ok ? { ...res, analytics: analyticsFor(chosen, now) } : res;
 }
@@ -94,10 +94,7 @@ async function changeable(sql: Sql, patientId: string, id: string, now: Date) {
 export async function cancelForPatient(sql: Sql, patientId: string, id: string, now: Date = new Date()): Promise<ChangeResult> {
   const c = await changeable(sql, patientId, id, now);
   if ("ok" in c) return c;
-  const rows = await sql`
-    update appointments set status = 'cancelled', updated_at = now()
-    where id = ${id} and patient_id = ${patientId} and status = 'booked' returning id`;
-  if (!rows[0]) return { ok: false, reason: "not_found", message: "Appointment not found." };
+  if (!(await cancelAppointment(sql, id, now, patientId))) return { ok: false, reason: "not_found", message: "Appointment not found." };
   return { ok: true, analytics: analyticsFor({ ...c, start: c.appt.start, end: c.appt.end }, now) };
 }
 
@@ -108,7 +105,7 @@ export async function rescheduleForPatient(
   if ("ok" in c) return c;
   const chosen = await resolveSlot(sql, c.doctor, c.service, raw.date, raw.time, now, id);
   if (!isChosen(chosen)) return chosen as ChangeResult;
-  const res = await rescheduleAppointment(sql, { id, patientId, start: chosen.start, end: chosen.end });
+  const res = await rescheduleAppointment(sql, { id, patientId, start: chosen.start, end: chosen.end, now });
   return res.ok ? { ok: true, analytics: analyticsFor(chosen, now) } : { ok: false, reason: res.reason, message: res.message };
 }
 
@@ -125,4 +122,14 @@ export async function listAppointments(sql: Sql, patientId: string): Promise<App
     id: r.id, status: r.status, start: r.s, end: r.e, doctorName: r.doctor, doctorSlug: slugify(r.doctor),
     serviceName: r.service, serviceSlug: slugify(r.service), feePaise: r.fee,
   }));
+}
+
+export type OwnReminder = { kind: string; channel: string; scheduledFor: Date; body: string };
+
+/** The simulated messages logged for one appointment. Call only after `getOwnAppointment` has confirmed ownership. */
+export async function listAppointmentReminders(sql: Sql, appointmentId: string): Promise<OwnReminder[]> {
+  const rows = await sql<{ kind: string; channel: string; scheduled_for: Date; body: string }[]>`
+    select kind, channel, scheduled_for, body from reminder_log where appointment_id = ${appointmentId}
+    order by scheduled_for, kind, channel`;
+  return rows.map((r) => ({ kind: r.kind, channel: r.channel, scheduledFor: r.scheduled_for, body: r.body }));
 }

@@ -2,12 +2,14 @@ import "server-only";
 import type { Sql } from "postgres";
 import { canTransition, checkService, checkWeeklyHours, escapeLike, isRealDate, SOURCES, STATUSES, type Status } from "../lib/admin-rules";
 import { slugify } from "../lib/format";
+import { CHANNELS, REMINDER_KINDS } from "../lib/reminders";
 import { MIN_LEAD_MINUTES, type WeeklyHours } from "../lib/slots";
 import { addDays, fromIst, istDate } from "../lib/time";
 import { ForbiddenError, type User } from "./auth";
-import { bookAppointment, rescheduleAppointment, SLOT_TAKEN } from "./booking";
+import { bookAppointment, cancelAppointment, rescheduleAppointment, SLOT_TAKEN } from "./booking";
 import { isChosen, isUuid, resolveSlot } from "./booking-service";
 import { loadCatalog, loadSlotView } from "./clinic";
+import { resetDemoData } from "./demo-data";
 import { findOrCreatePatient, parseIdentifier } from "./login";
 
 /**
@@ -131,12 +133,16 @@ export async function changeStatus(sql: Sql, admin: User, rawId: unknown, to: St
   if (!cur) return fail("not_found", "Appointment not found.");
   if (!canTransition(cur.status, to)) return fail("conflict", `A ${cur.status.replace("_", " ")} appointment cannot become ${to.replace("_", " ")}.`);
   if ((to === "completed" || to === "no_show") && cur.s > now) return fail("invalid", "The visit has not started yet.");
+  if (to === "cancelled") {
+    if (await cancelAppointment(sql, rawId, now)) return { ok: true };
+    return fail("conflict", "The appointment was changed by someone else. Reload and try again.");
+  }
   const rows = await sql`update appointments set status = ${to}, updated_at = now() where id = ${rawId} and status = ${cur.status} returning id`;
   return rows[0] ? { ok: true } : fail("conflict", "The appointment was changed by someone else. Reload and try again.");
 }
 export const markCompleted = (sql: Sql, admin: User, id: unknown, now?: Date) => changeStatus(sql, admin, id, "completed", now);
 export const markNoShow = (sql: Sql, admin: User, id: unknown, now?: Date) => changeStatus(sql, admin, id, "no_show", now);
-export const cancelByAdmin = (sql: Sql, admin: User, id: unknown) => changeStatus(sql, admin, id, "cancelled");
+export const cancelByAdmin = (sql: Sql, admin: User, id: unknown, now?: Date) => changeStatus(sql, admin, id, "cancelled", now);
 
 /** Admins have no 2 hour cutoff and no 1 hour lead: slots are generated as if it were an hour earlier. */
 const adminNow = (now: Date) => new Date(now.getTime() - MIN_LEAD_MINUTES * 60_000);
@@ -153,7 +159,7 @@ export async function rescheduleByAdmin(sql: Sql, admin: User, rawId: unknown, r
   const r = rec(raw);
   const chosen = await resolveSlot(sql, doctor, service, r.date, r.time, adminNow(now), rawId);
   if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.");
-  const res = await rescheduleAppointment(sql, { id: rawId, patientId: appt.patient_id, start: chosen.start, end: chosen.end });
+  const res = await rescheduleAppointment(sql, { id: rawId, patientId: appt.patient_id, start: chosen.start, end: chosen.end, now });
   return res.ok ? { ok: true, id: res.id } : fail(res.reason, res.message);
 }
 
@@ -173,7 +179,7 @@ export async function addWalkIn(sql: Sql, admin: User, raw: unknown, now: Date =
   const chosen = await resolveSlot(sql, doctor, service, r.date, r.time, adminNow(now));
   if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.", "slot");
   const patientId = await findOrCreatePatient(sql, ident, name || undefined);
-  const res = await bookAppointment(sql, { patientId, doctorId: doctor.id, serviceId: service.id, start: chosen.start, end: chosen.end, source: r.source });
+  const res = await bookAppointment(sql, { patientId, doctorId: doctor.id, serviceId: service.id, start: chosen.start, end: chosen.end, source: r.source, now });
   return res.ok ? { ok: true, id: res.id, patientId } : fail(res.reason, res.reason === "slot_taken" ? SLOT_TAKEN : res.message);
 }
 
@@ -333,19 +339,36 @@ export async function listReminders(sql: Sql, admin: User, raw: unknown) {
   const from = r.from ?? null;
   const to = r.to ?? null;
   if ((from !== null && !isRealDate(from)) || (to !== null && !isRealDate(to))) return fail("invalid", "Choose valid dates.");
-  const kind = r.kind == null ? null : text(r.kind, 40) || null;
+  if (r.kind != null && !(REMINDER_KINDS as readonly unknown[]).includes(r.kind)) return fail("invalid", "Unknown message kind.");
+  if (r.channel != null && !(CHANNELS as readonly unknown[]).includes(r.channel)) return fail("invalid", "Unknown channel.");
+  const kind = (r.kind as string | null | undefined) ?? null;
+  const channel = (r.channel as string | null | undefined) ?? null;
   const page = Number.isInteger(r.page) && (r.page as number) >= 1 ? (r.page as number) : 1;
   const pageSize = Number.isInteger(r.pageSize) ? Math.min(MAX_PAGE_SIZE, Math.max(1, r.pageSize as number)) : 20;
   const lo = from ? fromIst(from as string, "00:00").toISOString() : null;
   const hi = to ? fromIst(addDays(to as string, 1), "00:00").toISOString() : null;
   const where = sql`where (${lo}::timestamptz is null or l.scheduled_for >= ${lo}::timestamptz)
-    and (${hi}::timestamptz is null or l.scheduled_for < ${hi}::timestamptz) and (${kind}::text is null or l.kind = ${kind}::text)`;
-  const rows = await sql<{ appointment_id: string; kind: string; channel: string; scheduled_for: Date; body: string }[]>`
-      select l.appointment_id, l.kind, l.channel, l.scheduled_for, l.body from reminder_log l ${where}
-      order by l.scheduled_for desc, l.appointment_id limit ${pageSize} offset ${(page - 1) * pageSize}`;
+    and (${hi}::timestamptz is null or l.scheduled_for < ${hi}::timestamptz) and (${kind}::text is null or l.kind = ${kind}::text)
+    and (${channel}::text is null or l.channel = ${channel}::text)`;
+  const rows = await sql<{ appointment_id: string; kind: string; channel: string; scheduled_for: Date; body: string; patient: string; doctor: string; service: string; start: Date }[]>`
+      select l.appointment_id, l.kind, l.channel, l.scheduled_for, l.body, u.display_name as patient, d.name as doctor, sv.name as service, lower(a.during) as start
+      from reminder_log l join appointments a on a.id = l.appointment_id join users u on u.id = a.patient_id
+      join doctors d on d.id = a.doctor_id join services sv on sv.id = a.service_id ${where}
+      order by l.scheduled_for desc, l.appointment_id, l.channel limit ${pageSize} offset ${(page - 1) * pageSize}`;
   const [count] = await sql<{ n: number }[]>`select count(*)::int as n from reminder_log l ${where}`;
   return {
     ok: true as const, page, pageSize, total: count!.n,
-    reminders: rows.map((x) => ({ appointmentId: x.appointment_id, kind: x.kind, channel: x.channel, scheduledFor: x.scheduled_for, body: x.body })),
+    reminders: rows.map((x) => ({
+      appointmentId: x.appointment_id, kind: x.kind, channel: x.channel, scheduledFor: x.scheduled_for, body: x.body,
+      patientName: x.patient, doctorName: x.doctor, serviceName: x.service, appointmentStart: x.start,
+    })),
   };
+}
+
+// ---------- 6. Reset demo ----------
+/** Restores the sample clinic (the same data as `npm run db:seed`). Every session cookie then points at a deleted user. */
+export async function resetDemo(sql: Sql, admin: User, now: Date = new Date()): Promise<{ ok: true }> {
+  assertAdmin(admin);
+  await resetDemoData(sql, now);
+  return { ok: true };
 }

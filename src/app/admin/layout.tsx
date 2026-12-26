@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ForbiddenError, requireAdmin } from "@/server/auth";
 import { AdminNav } from "./AdminNav";
+import { ResetDemo } from "./ResetDemo";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   try {
@@ -13,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="a-wrap a-page a-adm">
       <AdminNav />
       {children}
+      <ResetDemo />
     </div>
   );
 }

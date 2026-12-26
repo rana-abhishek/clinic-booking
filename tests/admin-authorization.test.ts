@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("../src/server/session", () => ({ currentUserId: async () => state.userId }));
+vi.mock("../src/server/session", () => ({ currentUserId: async () => state.userId, clearSessionCookie: async () => {} }));
 vi.mock("../src/server/db", () => ({ getSql: () => state.sql }));
 
 import * as actions from "../src/app/admin/actions";
@@ -49,7 +49,7 @@ describe("every admin server action is admin-only", () => {
   it("exports the expected list (a new action must be reviewed here)", () => {
     expect(Object.keys(actions).sort()).toEqual([
       "adminAddDayOff", "adminAddWalkIn", "adminCalendar", "adminCancelAppointment", "adminFreeSlots", "adminListReminders", "adminLoadClinic",
-      "adminMarkCompleted", "adminMarkNoShow", "adminRemoveDayOff", "adminRescheduleAppointment", "adminSaveService",
+      "adminMarkCompleted", "adminMarkNoShow", "adminRemoveDayOff", "adminRescheduleAppointment", "adminResetDemo", "adminSaveService",
       "adminSaveWeeklyHours", "adminSearchAppointments", "adminToday",
     ]);
   });
@@ -75,6 +75,7 @@ describe("every admin server action is admin-only", () => {
       adminAddDayOff: [{ doctorId: doc!.id, date }],
       adminRemoveDayOff: [{ doctorId: doc!.id, date }],
       adminListReminders: [{}],
+      adminResetDemo: [],
     } satisfies Record<keyof typeof actions, unknown[]>;
   }
 

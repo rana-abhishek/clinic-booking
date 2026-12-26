@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatRupees, formatVisit } from "@/lib/format";
 import { requireUser } from "@/server/auth";
-import { getOwnAppointment, isUuid } from "@/server/booking-service";
+import { getOwnAppointment, isUuid, listAppointmentReminders } from "@/server/booking-service";
 import { loadCatalog } from "@/server/clinic";
 import { getSql } from "@/server/db";
 import { Check } from "../../_components/Art";
 import { StatusLabel } from "../StatusLabel";
+import { ReminderPreview } from "../ReminderPreview";
 import { TrackFlash } from "../TrackFlash";
 
 export const metadata = { title: "Appointment" };
@@ -24,6 +25,7 @@ export default async function AppointmentPage({ params, searchParams }: {
   const catalog = await loadCatalog(sql);
   const doctor = catalog.find((d) => d.id === appt.doctorId);
   const service = doctor?.services.find((s) => s.id === appt.serviceId);
+  const reminders = await listAppointmentReminders(sql, id);
   const sp = await searchParams;
   const event = sp.booked ? "booking_confirmed" : sp.moved ? "appointment_rescheduled" : null;
   const n = Number(sp.n);
@@ -43,11 +45,10 @@ export default async function AppointmentPage({ params, searchParams }: {
           <div><dt>Fee</dt><dd>{service ? `${formatRupees(service.feePaise)}, pay at clinic` : "Pay at clinic"}</dd></div>
         </dl>
         <div className="a-actions">
-          {/* STAGE 5: reminder preview goes here (reminder templates and preview are built in stage 5). */}
-          <div data-slot="reminder-preview" />
           <Link href="/appointments" className="a-link">All my appointments</Link>
         </div>
       </div>
+      <ReminderPreview reminders={reminders} />
     </div>
   );
 }

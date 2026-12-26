@@ -411,3 +411,31 @@ body {
   .a-adm-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .a-adm-panel { padding: 16px; }
 }
+
+/* Stage 5: simulated messages, Reminder log table, Reset demo */
+.a-reminders { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--a-rule); max-width: 46rem; }
+.a-reminders .a-notice { margin: 12px 0 24px; }
+.a-msg { padding: 16px 0; border-bottom: 1px solid var(--a-rule); }
+.a-msg-title { font-size: 1.1rem; margin: 0; }
+.a-msg-meta { font-size: 0.92rem; margin: 2px 0 8px; }
+.a-msg-subject { font-weight: 600; margin-bottom: 4px; }
+.a-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.a-adm .a-notice { margin-bottom: 24px; }
+.a-adm-tablewrap { overflow-x: auto; border-top: 1px solid var(--a-ink); }
+.a-adm-tablewrap:focus-visible { outline: 3px solid var(--a-green); outline-offset: 2px; }
+.a-adm-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.a-adm-table th { text-align: left; font-weight: 600; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--a-ink); white-space: nowrap; }
+.a-adm-table td { vertical-align: top; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--a-rule); }
+.a-adm-table td:first-child { white-space: nowrap; }
+.a-adm-msgcell { min-width: 20rem; max-width: 36rem; }
+.a-adm-reset { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--a-rule); max-width: 40rem; }
+.a-adm-reset h2 { font-size: 1.2rem; margin-bottom: 4px; }
+.a-adm-reset .a-btn { margin-top: 12px; }
+@media (max-width: 760px) {
+  .a-adm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .a-adm-table, .a-adm-table tbody, .a-adm-table tr, .a-adm-table td { display: block; width: 100%; }
+  .a-adm-table tr { padding: 12px 0; border-bottom: 1px solid var(--a-rule); }
+  .a-adm-table td { border: 0; padding: 4px 0; white-space: normal !important; }
+  .a-adm-table td::before { content: attr(data-label); display: block; font-size: 0.85rem; color: var(--a-muted); font-weight: 600; }
+  .a-adm-msgcell { min-width: 0; max-width: none; }
+}

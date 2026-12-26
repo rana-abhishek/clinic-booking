@@ -5,14 +5,24 @@ import { bookAppointment, rescheduleAppointment, SLOT_TAKEN } from "../src/serve
 
 const pgError = (code: string) => Object.assign(Object.create(PostgresError.prototype), { code, message: code }) as PostgresError;
 
-/** A stub `sql` tag: each call consumes the next scripted outcome (an error to throw, or rows to return). */
+/**
+ * A stub `sql` tag: each transaction attempt consumes the next scripted outcome (an error to throw, or rows to return)
+ * on its first statement. Later statements in the same attempt (the reminder lookup) just return no rows.
+ */
 function stub(...outcomes: (PostgresError | { id: string }[])[]) {
   let calls = 0;
-  const sql = (async () => {
-    const o = outcomes[calls++]!;
-    if (o instanceof Error) throw o;
-    return o;
-  }) as unknown as Sql;
+  const sql = {
+    begin: async (fn: (tx: unknown) => Promise<unknown>) => {
+      let first = true;
+      return fn(async () => {
+        if (!first) return [];
+        first = false;
+        const o = outcomes[calls++]!;
+        if (o instanceof Error) throw o;
+        return o;
+      });
+    },
+  } as unknown as Sql;
   return { sql, calls: () => calls };
 }
 

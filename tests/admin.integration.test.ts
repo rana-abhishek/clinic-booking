@@ -375,11 +375,12 @@ describe("reminder log", () => {
   it("lists rows read-only, filtered by date and kind, paginated", async () => {
     const id = await book(patientA, await freeSlot(26));
     const day = addDays(istDate(NOW()), 5);
-    for (const [kind, t] of [["24h", "10:00"], ["24h", "11:00"], ["2h", "12:00"]] as const)
-      await sql`insert into reminder_log (appointment_id, kind, channel, scheduled_for, body) values (${id}, ${kind}, 'log', ${fromIst(day, t).toISOString()}, 'demo body')`;
+    await sql`delete from reminder_log`; // bookings in this file already wrote real rows; this test counts only its own
+    for (const [kind, t] of [["reminder_24h", "10:00"], ["reminder_24h", "11:00"], ["reminder_2h", "12:00"]] as const)
+      await sql`insert into reminder_log (appointment_id, kind, channel, scheduled_for, body) values (${id}, ${kind}, 'sms', ${fromIst(day, t).toISOString()}, 'demo body')`;
     const all = await admin.listReminders(sql, adminUser, { from: day, to: day });
     expect(all).toMatchObject({ ok: true, total: 3 });
-    expect(await admin.listReminders(sql, adminUser, { from: day, to: day, kind: "2h" })).toMatchObject({ ok: true, total: 1 });
+    expect(await admin.listReminders(sql, adminUser, { from: day, to: day, kind: "reminder_2h" })).toMatchObject({ ok: true, total: 1 });
     expect(await admin.listReminders(sql, adminUser, { from: addDays(day, 1) })).toMatchObject({ ok: true, total: 0 });
     const p2 = await admin.listReminders(sql, adminUser, { from: day, to: day, pageSize: 2, page: 2 });
     expect(p2).toMatchObject({ ok: true, total: 3 });

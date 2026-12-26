@@ -1,8 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import * as admin from "@/server/admin";
 import { requireAdmin } from "@/server/auth";
 import { getSql } from "@/server/db";
+import { clearSessionCookie } from "@/server/session";
 
 /**
  * Server actions for the admin screens. No UI yet. EVERY export must start with `requireAdmin()`
@@ -73,4 +75,11 @@ export async function adminRemoveDayOff(input: unknown) {
 export async function adminListReminders(input: unknown) {
   const user = await requireAdmin();
   return admin.listReminders(getSql(), user, input);
+}
+/** Restores the sample data. Everyone, including this admin, is then logged out because all users were recreated. */
+export async function adminResetDemo() {
+  const user = await requireAdmin();
+  await admin.resetDemo(getSql(), user);
+  await clearSessionCookie();
+  redirect("/login");
 }
