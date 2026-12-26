@@ -302,7 +302,7 @@ body {
 .a-adm { font-size: 1.0625rem; padding-top: 24px; }
 .a-adm .a-pagehead { margin-bottom: 24px; }
 .a-adm h1 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
-.a-adm-nav { margin-bottom: 32px; border-bottom: 1px solid var(--a-rule); overflow-x: auto; scrollbar-width: thin; }
+.a-adm-nav { max-width: 100%; margin-bottom: 32px; border-bottom: 1px solid var(--a-rule); overflow-x: auto; scrollbar-width: thin; }
 .a-adm-nav ul { display: flex; flex-wrap: nowrap; gap: 24px; min-width: max-content; }
 .a-adm-nav a { display: flex; align-items: center; min-height: 48px; border-bottom: 3px solid transparent; color: var(--a-ink); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .a-adm-nav a:hover { color: var(--a-green); }

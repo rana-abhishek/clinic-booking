@@ -27,7 +27,9 @@ export function SiteFooter() {
             </ul>
           </div>
         </div>
-        <div className="a-footer-bottom"><small>Pay at the clinic. Nothing to pay online.</small></div>
+        <div className="a-footer-bottom"><small>Pay at the clinic. Nothing to pay online.</small>
+          <small>Built by <a className="a-footer-link" href="https://abhishekrana.dev/#contact" target="_blank" rel="noopener noreferrer">Abhishek Rana<span className="sr-only"> (opens in a new tab)</span></a></small>
+        </div>
       </div>
     </footer>
   );
