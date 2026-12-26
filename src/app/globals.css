@@ -326,7 +326,7 @@ body {
 .a-adm-row { padding: 16px 0; border-bottom: 1px solid var(--a-rule); }
 .a-adm-row:focus-visible { outline-offset: 0; }
 .a-adm-row[data-status="cancelled"] .a-adm-patient { text-decoration: line-through; }
-.a-adm-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.a-adm-rowhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; }
 .a-adm-time { font-family: var(--a-serif); font-size: 1.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .a-adm-patient { font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
 .a-adm-status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
