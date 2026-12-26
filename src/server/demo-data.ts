@@ -2,8 +2,8 @@ import type { Sql } from "postgres";
 import { generateSlots, type WeeklyHours } from "../lib/slots";
 import { addDays, fromIst, istDate } from "../lib/time";
 
-// Seed data: reserved example.com emails and 90000000xx phone numbers. The numbers are valid-format Indian mobiles,
-// not reserved ones, so they may belong to real people. The login screen stays on the demo code, nothing is sent to them.
+// Seed data: reserved example.com emails and 000000000x phone numbers. The numbers start with 0, so they are not valid
+// Indian mobiles (login accepts only 6-9 first) and cannot belong to anyone. The login screen stays on the demo code.
 export const CLINIC = {
   name: "Tulsi Court Clinic",
   address: ["Ground floor, Tulsi Court", "12 Example Road", "Pune 000000"],
@@ -39,10 +39,10 @@ export const DOCTORS: readonly DoctorSeed[] = [
 ];
 
 export const PATIENTS = [
-  { name: "Asha Patil", email: DEMO_PATIENT_EMAIL, phone: "9000000001" },
-  { name: "Ravi Kale", email: null, phone: "9000000002" },
+  { name: "Asha Patil", email: DEMO_PATIENT_EMAIL, phone: "0000000001" },
+  { name: "Ravi Kale", email: null, phone: "0000000002" },
   { name: "Sneha Rao", email: "sneha@example.com", phone: null },
-  { name: "Imran Shaikh", email: null, phone: "9000000004" },
+  { name: "Imran Shaikh", email: null, phone: "0000000004" },
 ];
 
 const hoursFor = (days: readonly number[]): WeeklyHours[] =>
