@@ -378,7 +378,7 @@ body {
 .a-adm-panel { margin: 16px 0 32px; padding: 20px 24px; border: 1px solid var(--a-rule); border-left: 3px solid var(--a-green); border-radius: 0 10px 10px 0; background: #fff; }
 .a-adm-panel h2 { font-size: 1.35rem; margin-bottom: 16px; }
 .a-adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px; }
-.a-adm-filterform { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 16px; align-items: end; padding: 24px 0 0; border-top: 1px solid var(--a-ink); }
+.a-adm-filterform { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 0 16px; align-items: end; padding: 24px 0 0; border-top: 1px solid var(--a-ink); }
 .a-adm-filteractions { margin: 0 0 24px; }
 .a-adm-appts { margin-top: 8px; }
 .a-adm-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
@@ -390,7 +390,7 @@ body {
 .a-adm-svc .a-field { margin-bottom: 12px; }
 .a-adm-svc .a-adm-actions, .a-adm-svc .a-hint, .a-adm-svc p[role] { grid-column: 1 / -1; margin-top: 0; }
 .a-adm-hday { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--a-rule); }
-.a-adm-open { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.a-adm-open { display: flex; min-width: 44px; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
 .a-adm-open input { width: 24px; height: 24px; accent-color: var(--a-green); }
 .a-adm-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .a-adm-times .a-field { margin: 0; }

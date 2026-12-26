@@ -34,3 +34,9 @@ export async function requireAdmin(): Promise<User> {
   if (!user.isAdmin) throw new ForbiddenError();
   return user;
 }
+
+/** Page title for an admin page: the real title for admins, the generic 404 title for everyone else (the layout 404s them). */
+export async function adminTitle(title: string): Promise<{ title: string }> {
+  const user = await getUser();
+  return { title: user?.isAdmin ? title : "Page not found" };
+}

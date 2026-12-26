@@ -3,12 +3,12 @@ import type { Status } from "@/lib/admin-rules";
 import { formatDay, formatTime12 } from "@/lib/format";
 import { istDate, istTime } from "@/lib/time";
 import { getToday } from "@/server/admin";
-import { requireAdmin } from "@/server/auth";
+import { adminTitle, requireAdmin } from "@/server/auth";
 import { getSql } from "@/server/db";
 import { DateBar } from "./DateBar";
 import { TodayBoard } from "./TodayBoard";
 
-export const metadata = { title: "Today" };
+export const generateMetadata = () => adminTitle("Today");
 export const dynamic = "force-dynamic";
 
 const ORDER: Status[] = ["booked", "completed", "cancelled", "no_show"];

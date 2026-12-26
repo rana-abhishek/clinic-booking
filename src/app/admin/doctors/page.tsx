@@ -1,11 +1,11 @@
 import { slugify } from "@/lib/format";
 import { istDate } from "@/lib/time";
 import { loadClinicAdmin } from "@/server/admin";
-import { requireAdmin } from "@/server/auth";
+import { adminTitle, requireAdmin } from "@/server/auth";
 import { getSql } from "@/server/db";
 import { DoctorPanel, type DoctorData } from "./DoctorPanel";
 
-export const metadata = { title: "Doctors and hours" };
+export const generateMetadata = () => adminTitle("Doctors and hours");
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

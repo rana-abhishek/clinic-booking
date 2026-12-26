@@ -5,12 +5,12 @@ import { STATUS_LABEL } from "@/lib/admin-view";
 import { formatDay, formatRupees, formatTime12 } from "@/lib/format";
 import { istDate, istTime } from "@/lib/time";
 import { loadClinicAdmin, searchAppointments } from "@/server/admin";
-import { requireAdmin } from "@/server/auth";
+import { adminTitle, requireAdmin } from "@/server/auth";
 import { getSql } from "@/server/db";
 import { ApptList, type ApptRowData } from "./ApptList";
 import { WalkInForm } from "./WalkInForm";
 
-export const metadata = { title: "Appointments" };
+export const generateMetadata = () => adminTitle("Appointments");
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;

@@ -19,8 +19,8 @@ function assertAdmin(admin: User): void {
   if (!admin || admin.isAdmin !== true) throw new ForbiddenError();
 }
 
-export type Fail = { ok: false; reason: "invalid" | "not_found" | "slot_taken" | "conflict"; message: string };
-const fail = (reason: Fail["reason"], message: string): Fail => ({ ok: false, reason, message });
+export type Fail = { ok: false; reason: "invalid" | "not_found" | "slot_taken" | "conflict"; message: string; field?: "name" | "phone" | "doctor" | "service" | "slot" };
+const fail = (reason: Fail["reason"], message: string, field?: Fail["field"]): Fail => (field ? { ok: false, reason, message, field } : { ok: false, reason, message });
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const text = (v: unknown, max = 200) => (typeof v === "string" && v.trim().length <= max ? v.trim() : "");
 
@@ -171,13 +171,13 @@ export async function addWalkIn(sql: Sql, admin: User, raw: unknown, now: Date =
   const ident = typeof r.patient === "string" ? parseIdentifier(r.patient) : null;
   if (!ident) return fail("invalid", "Enter a valid mobile number or email.");
   if (!isUuid(r.doctorId) || !isUuid(r.serviceId)) return fail("invalid", "Choose a doctor and a service.");
+  if (r.name != null && (typeof r.name !== "string" || r.name.trim().length > 80)) return fail("invalid", "Enter a patient name of 80 characters or fewer.", "name");
+  const name = text(r.name, 80);
   const doctor = (await loadCatalog(sql)).find((d) => d.id === r.doctorId);
   const service = doctor?.services.find((s) => s.id === r.serviceId);
-  if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.");
+  if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.", "service");
   const chosen = await resolveSlot(sql, doctor, service, r.date, r.time, adminNow(now));
-  if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.");
-  const name = text(r.name, 80);
-  if (r.name != null && typeof r.name !== "string") return fail("invalid", "Enter a valid patient name.");
+  if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.", "slot");
   const patientId = await findOrCreatePatient(sql, ident, name || undefined);
   const res = await bookAppointment(sql, { patientId, doctorId: doctor.id, serviceId: service.id, start: chosen.start, end: chosen.end, source: r.source });
   return res.ok ? { ok: true, id: res.id, patientId } : fail(res.reason, res.reason === "slot_taken" ? SLOT_TAKEN : res.message);
@@ -221,9 +221,12 @@ export async function listDoctors(sql: Sql, admin: User): Promise<{ id: string; 
 
 export async function loadClinicAdmin(sql: Sql, admin: User): Promise<{ ok: true; doctors: AdminDoctor[] }> {
   assertAdmin(admin);
-  const [docs, svcs, hrs, off] = await Promise.all([
+  // At most 2 queries at once: more than the pool's 3 connections get pipelined behind another query, which hangs on the Supabase transaction pooler.
+  const [docs, svcs] = await Promise.all([
     sql<{ id: string; name: string; speciality: string; active: boolean }[]>`select id, name, speciality, active from doctors order by name`,
     sql<{ id: string; doctor_id: string; name: string; duration_minutes: number; fee_paise: number }[]>`select id, doctor_id, name, duration_minutes, fee_paise from services order by name`,
+  ]);
+  const [hrs, off] = await Promise.all([
     sql<{ doctor_id: string; weekday: number; start_time: string; end_time: string; lunch_start: string | null; lunch_end: string | null }[]>`
       select doctor_id, weekday, start_time::text, end_time::text, lunch_start::text, lunch_end::text from weekly_hours order by weekday`,
     sql<{ doctor_id: string; d: string; note: string | null }[]>`select doctor_id, to_char(date, 'YYYY-MM-DD') as d, note from days_off order by date`,

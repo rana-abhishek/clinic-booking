@@ -53,9 +53,11 @@ export function WalkInForm({ doctors }: { doctors: WalkInDoctor[] }) {
         setErrors({ slot: "That time was just taken. Choose another." });
         setSlot(null);
         setRefresh((n) => n + 1);
-      } else if (/mobile|email/i.test(res.message)) setErrors({ phone: res.message });
-      else if (/doctor|service/i.test(res.message) && !/time/i.test(res.message)) setErrors({ form: res.message });
-      else if (res.reason === "invalid") { setErrors({ slot: res.message }); setSlot(null); setRefresh((n) => n + 1); }
+      } else if (res.field === "slot") {
+        setErrors({ slot: res.message });
+        setSlot(null);
+        setRefresh((n) => n + 1);
+      } else if (res.field) setErrors({ [res.field]: res.message });
       else setErrors({ form: res.message });
     });
   }

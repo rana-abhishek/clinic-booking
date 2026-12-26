@@ -180,6 +180,13 @@ describe("walk-in and phone bookings", () => {
     expect((await sql`select 1 from users where phone = '9111111111' and is_admin`).length).toBe(0);
   });
 
+  it("rejects a name over 80 characters or of the wrong type, naming the field", async () => {
+    const long = await admin.addWalkIn(sql, adminUser, walk(await freeSlot(22), { name: "x".repeat(81) }));
+    expect(long).toMatchObject({ ok: false, reason: "invalid", field: "name" });
+    const wrong = await admin.addWalkIn(sql, adminUser, walk(await freeSlot(22), { name: 5 }));
+    expect(wrong).toMatchObject({ ok: false, field: "name" });
+  });
+
   it("returns slot_taken for a taken slot and creates no appointment", async () => {
     const s = await freeSlot(21);
     expect((await admin.addWalkIn(sql, adminUser, walk(s))).ok).toBe(true);
