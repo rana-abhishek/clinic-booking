@@ -8,5 +8,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     if (e instanceof ForbiddenError) notFound();
     throw e;
   }
-  return <div>{children}</div>;
+  return <div className="a-wrap a-page">{children}</div>;
 }

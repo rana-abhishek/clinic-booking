@@ -15,7 +15,7 @@ Public demo of an appointment booking site for a small clinic. Next.js 16 (App R
 3. **Double booking is prevented by the database.** The `appointments_no_overlap` exclusion constraint is the source of truth. Booking code catches SQLSTATE `23P01` and returns the typed "slot taken" result. Never replace it with check-then-insert.
 4. **Analytics never sends names, phone numbers or emails.** Use `trackEvent()` from `src/lib/analytics.ts`; autocapture of inputs stays off.
 5. **No messages are ever sent.** No SMS, WhatsApp, email or push. Reminders are only rows in `reminder_log`.
-6. **Demo login warning.** Login is a shared-code demo login (the code is printed on the page). It is not safe for production. Keep the "please don't enter real details" notices. Nothing in the UI or any action may create or promote an admin; admins come only from the seed or `npm run make-admin`.
+6. **Demo login warning.** Login is a shared-code login (the code is shown on the login page). It is not safe for production. The only demo notice is the single top banner on every page (see DESIGN.md). Nothing in the UI or any action may create or promote an admin; admins come only from the seed or `npm run make-admin`.
 7. **Admin checks.** Every admin page and every admin server action calls `requireAdmin()`, which re-reads `is_admin` from the database. The session cookie holds only the user id and expiry.
 
 ## Testing

@@ -1,5 +1,6 @@
 import type { Sql } from "postgres";
 import { slugify } from "../lib/format";
+import { addDays, istDate } from "../lib/time";
 import { generateSlots, type Busy, type Slot, type WeeklyHours } from "../lib/slots";
 
 export type ServiceRow = { id: string; doctorId: string; name: string; slug: string; durationMinutes: number; feePaise: number };
@@ -79,4 +80,35 @@ export async function loadSlotView(sql: Sql, doctor: Doctor, service: ServiceRow
     rule: generateSlots({ ...base, booked: [] }),
     isFree: (s) => free.has(s.start.getTime()),
   };
+}
+
+/**
+ * Earliest free slot within `windowDays` for each doctor's first service, from two queries in total (not two per doctor).
+ * Same rules as `loadSlotView`: it reads the same tables and feeds the same `generateSlots`. Read only.
+ */
+export async function loadNextAvailable(sql: Sql, doctors: readonly Doctor[], now: Date, windowDays: number) {
+  const ids = doctors.map((d) => d.id);
+  if (ids.length === 0) return new Map<string, { slot: Slot; service: ServiceRow }>();
+  const [off, busy] = await Promise.all([
+    sql<{ doctor_id: string; d: string }[]>`
+      select doctor_id, to_char(date, 'YYYY-MM-DD') as d from days_off where doctor_id in ${sql(ids)}`,
+    sql<{ doctor_id: string; s: Date; e: Date }[]>`
+      select doctor_id, lower(during) as s, upper(during) as e from appointments
+      where doctor_id in ${sql(ids)} and status <> 'cancelled' and upper(during) > ${now.toISOString()}::timestamptz`,
+  ]);
+  const limit = addDays(istDate(now), windowDays);
+  const result = new Map<string, { slot: Slot; service: ServiceRow }>();
+  for (const doctor of doctors) {
+    const service = doctor.services[0];
+    if (!service) continue;
+    const slot = generateSlots({
+      hours: doctor.hours,
+      daysOff: off.filter((r) => r.doctor_id === doctor.id).map((r) => r.d),
+      durationMinutes: service.durationMinutes,
+      booked: busy.filter((b) => b.doctor_id === doctor.id).map((b): Busy => ({ start: b.s, end: b.e })),
+      now,
+    }).find((x) => x.date <= limit);
+    if (slot) result.set(doctor.id, { slot, service });
+  }
+  return result;
 }

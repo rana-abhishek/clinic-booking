@@ -12,10 +12,8 @@ export type Summary = { service?: string; doctor?: string; when?: string; time?:
 const ORDER = ["service", "doctor", "date", "time"] as const;
 type Key = (typeof ORDER)[number];
 
-function Status({ state }: { state: BookState }) {
-  return (
-    <p aria-live="polite" className="min-h-6 font-medium text-danger">{state.error ?? ""}</p>
-  );
+function Status({ state, id }: { state: BookState; id: string }) {
+  return state.error ? <p id={id} role="alert" className="a-alert" style={{ marginBottom: 12 }}>{state.error}</p> : <p id={id} className="a-errtext" aria-hidden="true" style={{ minHeight: 0 }} />;
 }
 
 export function BookingForm({ steps, current, summary, complete, loggedIn, reschedule }: {
@@ -48,64 +46,97 @@ export function BookingForm({ steps, current, summary, complete, loggedIn, resch
   }
 
   const submit = (
-    <button type="submit" className="btn-primary w-full" disabled={!complete || pending}>
+    <button type="submit" className="a-btn a-fullwidth" disabled={!complete || pending}>
       {pending ? "Confirming…" : reschedule ? "Confirm new time" : "Confirm booking"}
     </button>
   );
+  const firstOpen = steps.findIndex((st) => !st.options.some((o) => o.selected));
 
   return (
-    <form action={action} className="grid gap-8 lg:grid-cols-[1fr_20rem]">
+    <form action={action} className="a-book">
       <input type="hidden" name="service" value={current.service ?? ""} />
       <input type="hidden" name="doctor" value={current.doctor ?? ""} />
       <input type="hidden" name="date" value={current.date ?? ""} />
       <input type="hidden" name="time" value={current.time ?? ""} />
       {reschedule && <input type="hidden" name="reschedule" value={reschedule} />}
 
-      <ol className="space-y-8">
+      <nav className="a-rail" aria-label="Booking progress">
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.key} data-done={firstOpen === -1 || i < firstOpen} aria-current={i === firstOpen ? "step" : undefined}>
+              <a href={`#step-${s.key}`}>{s.title.replace(/^Choose a /, "")}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div>
         {steps.map((s, i) => (
-          <li key={s.key}>
-            <h2 className="font-heading text-xl"><span className="mr-2 text-accent">{i + 1}.</span>{s.title}</h2>
-            {s.hint && <p className="mt-1 text-secondary">{s.hint}</p>}
+          <fieldset key={s.key} id={`step-${s.key}`} className="a-fieldset a-step">
+            <legend>{i + 1}. {s.title}</legend>
+            {s.hint && <p className="a-hint" style={{ marginTop: 0, marginBottom: 12 }}>{s.hint}</p>}
             {s.options.length === 0 ? (
-              <p className="mt-3 text-secondary">{s.empty}</p>
-            ) : (
-              <ul className={`mt-3 grid gap-2 ${s.key === "time" ? "grid-cols-2 sm:grid-cols-3" : s.key === "date" ? "grid-cols-2 sm:grid-cols-3 md:grid-cols-4" : "grid-cols-1 sm:grid-cols-2"}`}>
+              <p className="a-muted">{s.empty}</p>
+            ) : s.key === "service" || s.key === "doctor" ? (
+              <ul className="a-choices">
                 {s.options.map((o) => (
                   <li key={o.value}>
-                    <button type="button" className={`choice ${o.taken ? "choice-taken" : ""}`} aria-pressed={o.selected}
-                      disabled={o.disabled} onClick={() => choose(s.key, o.value)}>
-                      <span className="choice-label font-medium">{o.label}</span>
-                      {(o.note || s.key === "time") && <span className="choice-note">{o.note ?? "\u00a0"}</span>}
+                    <button type="button" className="a-choice" aria-pressed={o.selected} onClick={() => choose(s.key, o.value)}>
+                      <strong>{o.label}</strong>
+                      {o.note && <small>{o.note}</small>}
                     </button>
                   </li>
                 ))}
               </ul>
+            ) : s.key === "date" ? (
+              <ul className="a-days-row">
+                {s.options.map((o) => (
+                  <li key={o.value}>
+                    <button type="button" className="a-chip" aria-pressed={o.selected} disabled={o.disabled} onClick={() => choose(s.key, o.value)}>
+                      <span>{o.label}</span>
+                      {o.note && <small>{o.note}</small>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <>
+                <ul className="a-slots">
+                  {s.options.map((o) => (
+                    <li key={o.value}>
+                      <button type="button" className={`a-chip a-fullwidth ${o.taken ? "a-taken" : ""}`} aria-pressed={o.selected} disabled={o.disabled} onClick={() => choose(s.key, o.value)}>
+                        {o.label}{o.taken && <span className="sr-only"> (taken)</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="a-hint">Crossed-out times are taken.</p>
+              </>
             )}
-            {s.key === "time" && s.options.length > 0 && <p className="mt-3 text-secondary">Crossed-out times are taken.</p>}
-          </li>
+          </fieldset>
         ))}
-      </ol>
+        <div className="a-stickybar">
+          <Status state={state} id="book-error-sm" />
+          {submit}
+        </div>
+      </div>
 
-      <aside aria-labelledby="visit" className="self-start bg-tint p-5 lg:sticky lg:top-4">
-        <h2 id="visit" className="font-heading text-xl">Your visit</h2>
-        <dl className="mt-3 space-y-2">
+      <aside className="a-summary" aria-labelledby="visit">
+        <h2 id="visit">Your appointment</h2>
+        <dl>
           {([["Service", summary.service], ["Doctor", summary.doctor], ["Date", summary.when], ["Time (IST)", summary.time]] as const).map(([k, v]) => (
-            <div key={k}><dt className="text-secondary">{k}</dt><dd className="font-medium">{v ?? "Not chosen yet"}</dd></div>
+            <div key={k}><dt>{k}</dt><dd>{v ?? "Not chosen yet"}</dd></div>
           ))}
-          <div><dt className="text-secondary">Fee</dt><dd className="font-medium">{summary.fee ? `${summary.fee}, pay at clinic` : "Not chosen yet"}</dd></div>
-          {summary.was && <div><dt className="text-secondary">Current time</dt><dd className="font-medium">{summary.was}</dd></div>}
+          {summary.was && <div><dt>Current time</dt><dd>{summary.was}</dd></div>}
         </dl>
-        {!loggedIn && <p className="mt-3 text-secondary">You will be asked to log in before the booking is made.</p>}
-        <div className="mt-4 hidden lg:block">
-          <Status state={state} />
+        <div className="a-total"><span>Fee</span><strong>{summary.fee ?? "–"}</strong></div>
+        <p className="a-pay">Pay at the clinic.</p>
+        {!loggedIn && <p className="a-pay">You will be asked to log in before the booking is made.</p>}
+        <div className="a-hide-sm" style={{ marginTop: 16 }}>
+          <Status state={state} id="book-error" />
           {submit}
         </div>
       </aside>
-
-      <div className="sticky bottom-0 -mx-4 border-t border-line bg-white px-4 py-3 lg:hidden">
-        <Status state={state} />
-        {submit}
-      </div>
     </form>
   );
 }

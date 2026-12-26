@@ -4,6 +4,7 @@ import { formatRupees, formatVisit } from "@/lib/format";
 import { requireUser } from "@/server/auth";
 import { listAppointments, TOO_LATE, type AppointmentRow } from "@/server/booking-service";
 import { getSql } from "@/server/db";
+import { CourtyardArt } from "../_components/Art";
 import { cancelMine } from "./actions";
 import { StatusLabel } from "./StatusLabel";
 import { TrackFlash } from "./TrackFlash";
@@ -15,31 +16,32 @@ function Item({ a, now }: { a: AppointmentRow; now: Date }) {
   const live = a.status === "booked" && a.end > now;
   const canChange = live && canChangeAppointment(a.start, now);
   return (
-    <li className="py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-heading text-lg">{a.serviceName}</h3>
+    <li>
+      <div>
+        <h3>{a.serviceName}</h3>
+        <p>{a.doctorName}</p>
+        <p className="a-meta">{formatVisit(a.start)}</p>
+        <p className="a-meta">{formatRupees(a.feePaise)}, pay at clinic</p>
+      </div>
+      <div />
+      <div className="a-list-end">
         <StatusLabel status={a.status} />
+        <Link href={`/appointments/${a.id}`} prefetch={false} className="a-link">View details</Link>
       </div>
-      <p>{a.doctorName}</p>
-      <p>{formatVisit(a.start)}</p>
-      <p className="text-secondary">{formatRupees(a.feePaise)}, pay at clinic</p>
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <Link href={`/appointments/${a.id}`} className="inline-flex min-h-11 items-center">View details</Link>
-        {canChange && (
-          <>
-            <Link href={`/book?reschedule=${a.id}`} className="btn-secondary no-underline">Reschedule</Link>
-            <details>
-              <summary className="btn-secondary cursor-pointer">Cancel</summary>
-              <form action={cancelMine} className="mt-2">
-                <input type="hidden" name="id" value={a.id} />
-                <p className="mb-2">Cancel this appointment?</p>
-                <button className="btn-primary">Yes, cancel it</button>
-              </form>
-            </details>
-          </>
-        )}
-      </div>
-      {live && !canChange && <p className="mt-3 border-l-4 border-accent bg-tint p-3">{TOO_LATE}</p>}
+      {canChange && (
+        <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
+          <Link href={`/book?reschedule=${a.id}`} prefetch={false} className="a-btn a-btn-ghost">Reschedule</Link>
+          <details className="a-cancel-box" style={{ margin: 0, padding: 0, border: 0 }}>
+            <summary className="a-btn a-btn-danger">Cancel</summary>
+            <form action={cancelMine} style={{ marginTop: 12 }}>
+              <input type="hidden" name="id" value={a.id} />
+              <p style={{ marginBottom: 8 }}>Cancel this appointment?</p>
+              <button className="a-btn a-btn-danger">Yes, cancel it</button>
+            </form>
+          </details>
+        </div>
+      )}
+      {live && !canChange && <p className="a-notice" style={{ gridColumn: "1 / -1" }}>{TOO_LATE}</p>}
     </li>
   );
 }
@@ -53,22 +55,29 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   const past = all.filter((a) => !upcoming.includes(a)).reverse();
   const n = Number(sp.n);
   return (
-    <div className="max-w-2xl">
+    <div className="a-wrap a-page">
       {sp.cancelled && <TrackFlash event="appointment_cancelled" service={sp.s} doctor={sp.d} daysAhead={Number.isFinite(n) ? n : undefined} />}
-      <h1 className="font-heading text-3xl">My appointments</h1>
-      {sp.cancelled && <p role="status" className="mt-4 border-l-4 border-accent bg-tint p-3">Your appointment is cancelled. That time is free again.</p>}
-      {sp.late && <p role="alert" className="mt-4 border-l-4 border-danger bg-tint p-3">{TOO_LATE}</p>}
-      <h2 className="mt-8 font-heading text-2xl">Upcoming</h2>
+      <div className="a-pagehead"><h1>My appointments</h1></div>
+      {sp.cancelled && <p role="status" className="a-notice" style={{ marginBottom: 24 }}>Your appointment is cancelled. That time is free again.</p>}
+      {sp.late && <p role="alert" className="a-alert" style={{ marginBottom: 24 }}>{TOO_LATE}</p>}
+      <h2 style={{ marginBottom: 16 }}>Upcoming</h2>
       {upcoming.length === 0 ? (
-        <p className="mt-3 text-secondary">Nothing booked. <Link href="/book">Book an appointment</Link>.</p>
+        <div className="a-empty">
+          <CourtyardArt />
+          <div>
+            <h2>Nothing booked</h2>
+            <p>When you book a visit it will appear here.</p>
+            <Link href="/book" className="a-btn">Book an appointment</Link>
+          </div>
+        </div>
       ) : (
-        <ul className="mt-2 divide-y divide-line border-y border-line">{upcoming.map((a) => <Item key={a.id} a={a} now={now} />)}</ul>
+        <ul className="a-list">{upcoming.map((a) => <Item key={a.id} a={a} now={now} />)}</ul>
       )}
-      <h2 className="mt-10 font-heading text-2xl">Past</h2>
+      <h2 style={{ margin: "48px 0 16px" }}>Past</h2>
       {past.length === 0 ? (
-        <p className="mt-3 text-secondary">No past visits yet.</p>
+        <p className="a-muted">No past visits yet.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-line border-y border-line">{past.map((a) => <Item key={a.id} a={a} now={now} />)}</ul>
+        <ul className="a-list">{past.map((a) => <Item key={a.id} a={a} now={now} />)}</ul>
       )}
     </div>
   );

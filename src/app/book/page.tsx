@@ -33,13 +33,16 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     if (!isUuid(wantedReschedule)) notFound();
     if (!user) redirect(loginPath(bookPath({ reschedule: wantedReschedule, date: first(sp.date), time: first(sp.time) })));
     const appt = await getOwnAppointment(sql, user.id, wantedReschedule);
-    if (!appt || appt.status !== "booked") notFound();
+    if (!appt) notFound();
+    if (appt.status !== "booked") redirect("/appointments");
     if (!canChangeAppointment(appt.start, now)) {
       return (
-        <div className="max-w-xl">
-          <h1 className="font-heading text-3xl">Change your appointment</h1>
-          <p className="mt-4 border-l-4 border-accent bg-tint p-3">{TOO_LATE}</p>
-          <Link href="/appointments" className="mt-6 inline-flex min-h-11 items-center">Back to my appointments</Link>
+        <div className="a-wrap a-page">
+          <div className="a-pagehead">
+            <h1>Change your appointment</h1>
+          </div>
+          <p className="a-notice" role="status" style={{ maxWidth: "34rem" }}>{TOO_LATE}</p>
+          <p style={{ marginTop: 24 }}><Link href="/appointments" className="a-link">Back to my appointments</Link></p>
         </div>
       );
     }
@@ -103,11 +106,13 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   steps.push({ key: "time", title: "Choose a time", empty: "Choose a day first.", options: timeOptions });
 
   return (
-    <div>
-      <h1 className="font-heading text-3xl">{rescheduleId ? "Change your appointment" : "Book an appointment"}</h1>
-      <p className="mt-2 mb-8 text-secondary">
-        {rescheduleId ? `Same doctor and service. Pick a new day and time. Times are in IST.` : "Four short steps. No symptoms or medical details needed. Times are in IST."}
-      </p>
+    <div className="a-wrap a-page">
+      <div className="a-pagehead">
+        <h1>{rescheduleId ? "Change your appointment" : "Book an appointment"}</h1>
+        <p className="a-lede">
+          {rescheduleId ? "Same doctor and service. Pick a new day and time. Times are in IST." : "Four short steps. No symptoms or medical details needed. Times are in IST."}
+        </p>
+      </div>
       <BookingForm
         steps={steps}
         current={{ service: service?.slug, doctor: doctor?.slug, date, time, reschedule: rescheduleId }}

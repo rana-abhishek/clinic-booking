@@ -5,6 +5,7 @@ import { requireUser } from "@/server/auth";
 import { getOwnAppointment, isUuid } from "@/server/booking-service";
 import { loadCatalog } from "@/server/clinic";
 import { getSql } from "@/server/db";
+import { Check } from "../../_components/Art";
 import { StatusLabel } from "../StatusLabel";
 import { TrackFlash } from "../TrackFlash";
 
@@ -27,19 +28,26 @@ export default async function AppointmentPage({ params, searchParams }: {
   const event = sp.booked ? "booking_confirmed" : sp.moved ? "appointment_rescheduled" : null;
   const n = Number(sp.n);
   return (
-    <div className="max-w-xl">
+    <div className="a-wrap a-page">
       {event && <TrackFlash event={event} service={sp.s} doctor={sp.d} daysAhead={Number.isFinite(n) ? n : undefined} />}
-      <h1 className="font-heading text-3xl">{sp.booked ? "You are booked" : sp.moved ? "Your appointment is moved" : "Your appointment"}</h1>
-      <dl className="mt-6 space-y-3 bg-tint p-5">
-        <div><dt className="text-secondary">Status</dt><dd><StatusLabel status={appt.status} /></dd></div>
-        <div><dt className="text-secondary">Service</dt><dd className="font-medium">{service?.name ?? "Service"}</dd></div>
-        <div><dt className="text-secondary">Doctor</dt><dd className="font-medium">{doctor?.name ?? "Doctor"}</dd></div>
-        <div><dt className="text-secondary">When</dt><dd className="font-medium">{formatVisit(appt.start)}</dd></div>
-        <div><dt className="text-secondary">Fee</dt><dd className="font-medium">{service ? `${formatRupees(service.feePaise)}, pay at clinic` : "Pay at clinic"}</dd></div>
-      </dl>
-      {/* STAGE 5: reminder preview goes here (reminder templates and preview are built in stage 5). */}
-      <div data-slot="reminder-preview" />
-      <p className="mt-6"><Link href="/appointments" className="inline-flex min-h-11 items-center">All my appointments</Link></p>
+      <div className="a-pagehead">
+        {(sp.booked || sp.moved) && <Check />}
+        <h1>{sp.booked ? "You are booked" : sp.moved ? "Your appointment is moved" : "Your appointment"}</h1>
+      </div>
+      <div className="a-detail">
+        <dl className="a-dl">
+          <div><dt>Status</dt><dd><StatusLabel status={appt.status} /></dd></div>
+          <div><dt>Service</dt><dd>{service?.name ?? "Service"}</dd></div>
+          <div><dt>Doctor</dt><dd>{doctor?.name ?? "Doctor"}</dd></div>
+          <div><dt>When</dt><dd>{formatVisit(appt.start)}</dd></div>
+          <div><dt>Fee</dt><dd>{service ? `${formatRupees(service.feePaise)}, pay at clinic` : "Pay at clinic"}</dd></div>
+        </dl>
+        <div className="a-actions">
+          {/* STAGE 5: reminder preview goes here (reminder templates and preview are built in stage 5). */}
+          <div data-slot="reminder-preview" />
+          <Link href="/appointments" className="a-link">All my appointments</Link>
+        </div>
+      </div>
     </div>
   );
 }
