@@ -3,17 +3,38 @@ import postgres from "postgres";
 
 declare global {
   var __sql: ReturnType<typeof postgres> | undefined;
+  var __sqlLastUsed: number | undefined;
 }
+
+/** A pool unused for longer than this is replaced before use (see below). */
+const STALE_AFTER_MS = 5_000;
 
 /**
  * Server-only Postgres client. `prepare: false` is required by the Supabase transaction pooler.
- * The timeouts stop a dead or unreachable connection from holding a request for the platform's full time limit:
- * connect fails after 10s, idle connections are dropped after 10s (before a serverless instance is frozen with them open),
- * and no connection lives longer than 5 minutes.
+ *
+ * Why the pool is recycled: on Vercel an idle instance is frozen with its sockets open. While it sleeps the pooler
+ * drops them, and on thaw the driver writes to a dead socket and waits for TCP to give up (40-60s+), so pages that
+ * query the database hang while pages that do not stay fast. `idle_timeout` cannot help because timers are frozen too.
+ * So a pool not used for STALE_AFTER_MS is discarded (its sockets are abandoned) and a fresh one is opened.
+ * `connect_timeout` bounds new connections. (No `statement_timeout`: the Supabase pooler rejects startup parameters.)
  */
 export function getSql() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  globalThis.__sql ??= postgres(url, { prepare: false, max: 3, connect_timeout: 10, idle_timeout: 10, max_lifetime: 300 });
+  const now = Date.now();
+  const stale = globalThis.__sql && now - (globalThis.__sqlLastUsed ?? 0) > STALE_AFTER_MS;
+  if (stale) {
+    const old = globalThis.__sql!;
+    globalThis.__sql = undefined;
+    void old.end({ timeout: 5 }).catch(() => {});
+  }
+  globalThis.__sql ??= postgres(url, {
+    prepare: false,
+    max: 3,
+    connect_timeout: 10,
+    idle_timeout: 10,
+    max_lifetime: 300,
+  });
+  globalThis.__sqlLastUsed = now;
   return globalThis.__sql;
 }
