@@ -1,11 +1,11 @@
-const STATUS: Record<string, { label: string; color: string }> = {
-  booked: { label: "Booked", color: "#0b6b73" },
-  completed: { label: "Completed", color: "#2d6a2d" },
-  cancelled: { label: "Cancelled", color: "#6b7777" },
-  no_show: { label: "Missed", color: "#a1260f" },
+const STATUS: Record<string, { label: string; key: string }> = {
+  booked: { label: "Booked", key: "Booked" },
+  completed: { label: "Completed", key: "Completed" },
+  cancelled: { label: "Cancelled", key: "Cancelled" },
+  no_show: { label: "Missed", key: "Cancelled" },
 };
 
 export function StatusLabel({ status }: { status: string }) {
-  const s = STATUS[status] ?? { label: status, color: "#6b7777" };
-  return <span className="inline-flex items-center font-medium"><span className="dot" style={{ background: s.color }} aria-hidden="true" />{s.label}</span>;
+  const s = STATUS[status] ?? { label: status, key: "Free" };
+  return <span className={`a-status a-status-${s.key}`}>{s.label}</span>;
 }

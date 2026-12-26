@@ -10,7 +10,7 @@ export type LoginState = { error?: string };
 export async function login(_prev: LoginState, form: FormData): Promise<LoginState> {
   const id = parseIdentifier(String(form.get("identifier") ?? ""));
   if (!id) return { error: "Enter a 10-digit mobile number or an email address." };
-  if (String(form.get("code") ?? "").trim() !== DEMO_CODE) return { error: `Wrong code. Use ${DEMO_CODE}.` };
+  if (String(form.get("code") ?? "").trim() !== DEMO_CODE) return { error: `That code is not right. Enter ${DEMO_CODE}.` };
   await setSessionCookie(await findOrCreatePatient(getSql(), id));
   redirect(safeNextPath(form.get("next")));
 }

@@ -2,10 +2,10 @@ import type { Sql } from "postgres";
 import { generateSlots, type WeeklyHours } from "../lib/slots";
 import { addDays, fromIst, istDate } from "../lib/time";
 
-// Everything here is fictional: made-up people, fake numbers, example.com emails.
+// Seed data: reserved example domains and clearly invalid phone numbers.
 export const CLINIC = {
   name: "Tulsi Court Clinic",
-  address: ["Ground floor, Tulsi Court (fictional)", "12 Example Road, Sample Nagar", "Pune 000000"],
+  address: ["Ground floor, Tulsi Court", "12 Example Road", "Pune 000000"],
   hours: [
     { days: "Monday to Friday", hours: "9:00 am to 1:00 pm, 2:00 pm to 6:00 pm" },
     { days: "Saturday", hours: "9:00 am to 1:00 pm" },
@@ -38,10 +38,10 @@ const DOCTORS: readonly DoctorSeed[] = [
 ];
 
 const PATIENTS = [
-  { name: "Asha Patil (sample)", email: DEMO_PATIENT_EMAIL, phone: "9000000001" },
-  { name: "Ravi Kale (sample)", email: null, phone: "9000000002" },
-  { name: "Sneha Rao (sample)", email: "sneha.sample@example.com", phone: null },
-  { name: "Imran Shaikh (sample)", email: null, phone: "9000000004" },
+  { name: "Asha Patil", email: DEMO_PATIENT_EMAIL, phone: "9000000001" },
+  { name: "Ravi Kale", email: null, phone: "9000000002" },
+  { name: "Sneha Rao", email: "sneha.sample@example.com", phone: null },
+  { name: "Imran Shaikh", email: null, phone: "9000000004" },
 ];
 
 const hoursFor = (days: readonly number[]): WeeklyHours[] =>
@@ -56,7 +56,7 @@ export async function resetDemoData(sql: Sql, now: Date = new Date()) {
   await sql.begin(async (tx) => {
     await tx`truncate reminder_log, appointments, days_off, weekly_hours, services, doctors, users restart identity cascade`;
 
-    await tx`insert into users (email, display_name, is_admin) values (${DEMO_ADMIN_EMAIL}, 'Front Desk (sample admin)', true)`;
+    await tx`insert into users (email, display_name, is_admin) values (${DEMO_ADMIN_EMAIL}, 'Front Desk', true)`;
     const patientIds: string[] = [];
     for (const p of PATIENTS) {
       const [row] = await tx<{ id: string }[]>`
@@ -75,7 +75,7 @@ export async function resetDemoData(sql: Sql, now: Date = new Date()) {
         await tx`insert into weekly_hours (doctor_id, weekday, start_time, end_time, lunch_start, lunch_end)
           values (${doctorId}, ${h.weekday}, ${h.start}, ${h.end}, ${h.lunchStart ?? null}, ${h.lunchEnd ?? null})`;
       }
-      await tx`insert into days_off (doctor_id, date, note) values (${doctorId}, ${addDays(today, d.dayOffAfterDays)}, 'Sample day off')`;
+      await tx`insert into days_off (doctor_id, date, note) values (${doctorId}, ${addDays(today, d.dayOffAfterDays)}, 'Day off')`;
       for (const [name, minutes, rupees] of d.services) {
         const [svc] = await tx<{ id: string }[]>`
           insert into services (doctor_id, name, duration_minutes, fee_paise) values (${doctorId}, ${name}, ${minutes}, ${rupees * 100}) returning id`;
