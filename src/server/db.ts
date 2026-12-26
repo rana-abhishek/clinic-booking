@@ -9,6 +9,9 @@ declare global {
 /** A pool unused for longer than this is replaced before use (see below). */
 const STALE_AFTER_MS = 5_000;
 
+/** How long a replaced pool may finish queries already running on it before its connections are cut (seconds). */
+export const OLD_POOL_GRACE_S = 60;
+
 /**
  * Server-only Postgres client. `prepare: false` is required by the Supabase transaction pooler.
  *
@@ -16,7 +19,8 @@ const STALE_AFTER_MS = 5_000;
  * drops them, and on thaw the driver writes to a dead socket and waits for TCP to give up (40-60s+), so pages that
  * query the database hang while pages that do not stay fast. `idle_timeout` cannot help because timers are frozen too.
  * So a pool not used for STALE_AFTER_MS is discarded (its sockets are abandoned) and a fresh one is opened.
- * `connect_timeout` bounds new connections. (No `statement_timeout`: the Supabase pooler rejects startup parameters.)
+ * `end({ timeout })` lets queries already running on the old pool finish (up to OLD_POOL_GRACE_S) instead of cutting
+ * them off; an idle old pool closes at once. `connect_timeout` bounds new connections. (No `statement_timeout`: the Supabase pooler rejects startup parameters.)
  */
 export function getSql() {
   const url = process.env.DATABASE_URL;
@@ -26,7 +30,7 @@ export function getSql() {
   if (stale) {
     const old = globalThis.__sql!;
     globalThis.__sql = undefined;
-    void old.end({ timeout: 5 }).catch(() => {});
+    void old.end({ timeout: OLD_POOL_GRACE_S }).catch(() => {});
   }
   globalThis.__sql ??= postgres(url, {
     prepare: false,
