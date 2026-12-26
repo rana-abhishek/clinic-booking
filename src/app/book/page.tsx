@@ -33,7 +33,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     if (!isUuid(wantedReschedule)) notFound();
     if (!user) redirect(loginPath(bookPath({ reschedule: wantedReschedule, date: first(sp.date), time: first(sp.time) })));
     const appt = await getOwnAppointment(sql, user.id, wantedReschedule);
-    if (!appt || appt.status !== "booked") notFound();
+    if (!appt) notFound();
+    if (appt.status !== "booked") redirect("/appointments");
     if (!canChangeAppointment(appt.start, now)) {
       return (
         <div className="a-wrap a-page">

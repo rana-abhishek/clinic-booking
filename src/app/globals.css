@@ -106,7 +106,7 @@ body {
 .a-btn-ghost:hover { background: #e8efe9; color: var(--a-green-dark); }
 .a-btn-danger { background: transparent; border-color: var(--a-clay); color: var(--a-clay); }
 .a-btn-danger:hover { background: #f6e6df; color: #8b3a25; border-color: #8b3a25; }
-.a-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.a-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font-weight: 600; }
 .a-eyebrow { font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--a-clay); font-weight: 600; margin-bottom: 12px; }
 .a-lede { font-size: 1.2rem; color: var(--a-muted); max-width: 34rem; }
 .a-muted { color: var(--a-muted); }
@@ -183,7 +183,7 @@ body {
 .a-book { display: grid; grid-template-columns: 200px minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
 .a-rail { position: sticky; top: 24px; }
 .a-rail ol { counter-reset: r; border-left: 1px solid var(--a-rule); margin-left: 15px; }
-.a-rail li { counter-increment: r; position: relative; padding: 0 0 28px 28px; color: var(--a-muted); font-weight: 500; }
+.a-rail li { counter-increment: r; position: relative; padding: 0 0 4px 28px; color: var(--a-muted); font-weight: 500; }
 .a-rail li::before { content: counter(r); position: absolute; left: -16px; top: -4px; width: 32px; height: 32px; border-radius: 999px; border: 1.5px solid var(--a-edge); background: var(--a-paper); display: grid; place-items: center; font-size: 0.9rem; color: var(--a-muted); }
 .a-rail li[aria-current="step"] { color: var(--a-ink); font-weight: 600; }
 .a-rail li[aria-current="step"]::before { background: var(--a-green); border-color: var(--a-green); color: #fff; }
@@ -290,7 +290,7 @@ body {
 .a-center { max-width: 34rem; padding: 96px 0; }
 .a-center h1 { margin-bottom: 16px; }
 .a-center .a-lede { margin-bottom: 32px; }
-.a-rail a { color: inherit; text-decoration: none; }
+.a-rail a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: inherit; text-decoration: none; }
 .a-rail a:hover { text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 1080px) { .a-hide-sm { display: none; } }

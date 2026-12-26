@@ -2,7 +2,8 @@ import type { Sql } from "postgres";
 import { generateSlots, type WeeklyHours } from "../lib/slots";
 import { addDays, fromIst, istDate } from "../lib/time";
 
-// Seed data: reserved example domains and clearly invalid phone numbers.
+// Seed data: reserved example.com emails and 90000000xx phone numbers. The numbers are valid-format Indian mobiles,
+// not reserved ones, so they may belong to real people. The login screen stays on the demo code, nothing is sent to them.
 export const CLINIC = {
   name: "Tulsi Court Clinic",
   address: ["Ground floor, Tulsi Court", "12 Example Road", "Pune 000000"],
@@ -13,8 +14,8 @@ export const CLINIC = {
   ],
 } as const;
 
-export const DEMO_PATIENT_EMAIL = "asha.sample@example.com";
-export const DEMO_ADMIN_EMAIL = "frontdesk.sample@example.com";
+export const DEMO_PATIENT_EMAIL = "asha@example.com";
+export const DEMO_ADMIN_EMAIL = "frontdesk@example.com";
 
 type DoctorSeed = {
   key: string;
@@ -26,7 +27,7 @@ type DoctorSeed = {
   dayOffAfterDays: number;
 };
 
-const DOCTORS: readonly DoctorSeed[] = [
+export const DOCTORS: readonly DoctorSeed[] = [
   { key: "gp", name: "Dr. Meera Kulkarni", speciality: "General physician", initials: "MK", days: [1, 2, 3, 4, 5, 6], dayOffAfterDays: 9,
     services: [["General consultation", 20, 500], ["Follow-up visit", 15, 300]] },
   { key: "dentist", name: "Dr. Arjun Deshpande", speciality: "Dentist", initials: "AD", days: [1, 2, 3, 4, 5, 6], dayOffAfterDays: 12,
@@ -37,10 +38,10 @@ const DOCTORS: readonly DoctorSeed[] = [
     services: [["Physiotherapy session", 45, 600]] },
 ];
 
-const PATIENTS = [
+export const PATIENTS = [
   { name: "Asha Patil", email: DEMO_PATIENT_EMAIL, phone: "9000000001" },
   { name: "Ravi Kale", email: null, phone: "9000000002" },
-  { name: "Sneha Rao", email: "sneha.sample@example.com", phone: null },
+  { name: "Sneha Rao", email: "sneha@example.com", phone: null },
   { name: "Imran Shaikh", email: null, phone: "9000000004" },
 ];
 

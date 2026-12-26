@@ -26,11 +26,11 @@ function Item({ a, now }: { a: AppointmentRow; now: Date }) {
       <div />
       <div className="a-list-end">
         <StatusLabel status={a.status} />
-        <Link href={`/appointments/${a.id}`} className="a-link">View details</Link>
+        <Link href={`/appointments/${a.id}`} prefetch={false} className="a-link">View details</Link>
       </div>
       {canChange && (
         <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
-          <Link href={`/book?reschedule=${a.id}`} className="a-btn a-btn-ghost">Reschedule</Link>
+          <Link href={`/book?reschedule=${a.id}`} prefetch={false} className="a-btn a-btn-ghost">Reschedule</Link>
           <details className="a-cancel-box" style={{ margin: 0, padding: 0, border: 0 }}>
             <summary className="a-btn a-btn-danger">Cancel</summary>
             <form action={cancelMine} style={{ marginTop: 12 }}>

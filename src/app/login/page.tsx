@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         <div>
           <LoginForm demoCode={DEMO_CODE} next={next} />
-          {error === "nosample" && <p role="alert" className="a-alert" style={{ marginTop: 24, maxWidth: "28rem" }}>Those accounts are not available right now. Please log in with your mobile number or email.</p>}
+          {error === "unavailable" && <p role="alert" className="a-alert" style={{ marginTop: 24, maxWidth: "28rem" }}>Those accounts are not available right now. Please log in with your mobile number or email.</p>}
           <form action={quickLogin} className="a-quick">
             <input type="hidden" name="next" value={next} />
             <p>Or continue straight away.</p>

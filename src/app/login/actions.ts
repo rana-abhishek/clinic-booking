@@ -18,7 +18,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
 export async function quickLogin(form: FormData) {
   const who = form.get("as") === "admin" ? "admin" : "patient";
   const userId = await sampleAccountId(getSql(), who);
-  if (!userId) redirect("/login?error=nosample");
+  if (!userId) redirect("/login?error=unavailable");
   await setSessionCookie(userId);
   redirect(who === "admin" ? "/admin" : safeNextPath(form.get("next")));
 }
