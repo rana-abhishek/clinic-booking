@@ -3,7 +3,7 @@ import type { Status } from "@/lib/admin-rules";
 import { gridBounds, parseDateParam, parseViewParam, placeSpans, STATUS_LABEL, weekDays, weekStart, type Span } from "@/lib/admin-view";
 import { formatDay, formatTime12 } from "@/lib/format";
 import { istDate, istTime, minutesOf } from "@/lib/time";
-import { loadClinicAdmin, getCalendar } from "@/server/admin";
+import { listDoctors, getCalendar } from "@/server/admin";
 import { requireAdmin } from "@/server/auth";
 import { getSql } from "@/server/db";
 import { DateBar } from "../DateBar";
@@ -23,8 +23,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const sql = getSql();
   const today = istDate(new Date());
   const view = parseViewParam(sp.view);
-  const clinic = await loadClinicAdmin(sql, user);
-  const doctors = clinic.doctors.filter((d) => d.active);
+  const doctors = (await listDoctors(sql, user)).filter((d) => d.active);
   const asked = typeof sp.doctor === "string" ? sp.doctor : undefined;
   const picked = doctors.find((d) => d.id === asked)?.id;
   // Week view shows one doctor's week, so it needs a doctor.
@@ -69,7 +68,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   };
   const keep: Record<string, string> = { view, ...(doctorId ? { doctor: doctorId } : {}) };
   const fmtHour = (m: number) => formatTime12(`${Math.floor(m / 60)}:00`);
-  const heading = view === "day" ? formatDay(date, true) : `${formatDay(weekStart(date))} to ${formatDay(addSix(weekStart(date)), true)}`;
+  const heading = view === "day" ? formatDay(date, true) : `${formatDay(weekStart(date))} to ${formatDay(res.to, true)}`;
 
   return (
     <section>
@@ -144,8 +143,4 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       </ul>
     </section>
   );
-}
-
-function addSix(d: string): string {
-  return weekDays(d)[6]!;
 }

@@ -187,6 +187,12 @@ export type AdminDoctor = {
   services: { id: string; name: string; durationMinutes: number; feeRupees: number }[]; daysOff: { date: string; note: string | null }[];
 };
 
+/** Doctors only (no services, hours or days off): the small query the Calendar page needs. */
+export async function listDoctors(sql: Sql, admin: User): Promise<{ id: string; name: string; speciality: string; active: boolean }[]> {
+  assertAdmin(admin);
+  return sql`select id, name, speciality, active from doctors order by name`;
+}
+
 export async function loadClinicAdmin(sql: Sql, admin: User): Promise<{ ok: true; doctors: AdminDoctor[] }> {
   assertAdmin(admin);
   const [docs, svcs, hrs, off] = await Promise.all([
