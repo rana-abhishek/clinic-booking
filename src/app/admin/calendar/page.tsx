@@ -123,6 +123,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                       key={b.id}
                       className="a-cal-block"
                       data-status={b.status}
+                      title={`${b.time} · ${STATUS_LABEL[b.status]} · ${b.label} · ${b.service}`}
                       style={{ top: p.top, height: p.height, left: `${(p.lane / p.lanes) * 100}%`, width: `${100 / p.lanes}%` }}
                     >
                       <span className="a-cal-t"><time>{b.time}</time> <span className="a-cal-s">{STATUS_LABEL[b.status]}</span></span>
