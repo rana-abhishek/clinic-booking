@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="a-wrap a-page" role="status" aria-live="polite">
+    <div role="status" aria-live="polite">
       <span className="sr-only">Loading…</span>
       <span className="a-skel" style={{ height: 44, width: "50%", marginBottom: 32 }} />
       {[0, 1, 2].map((i) => (

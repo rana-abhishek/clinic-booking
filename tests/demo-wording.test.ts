@@ -14,6 +14,13 @@ vi.mock("@/server/auth", () => ({
   requireAdmin: async () => ({ id: "a", displayName: "Front Desk", isAdmin: true }),
   loginPath: () => "/login",
 }));
+vi.mock("@/server/admin", () => ({
+  getToday: async (_sql: unknown, _admin: unknown, date: string) => ({
+    ok: true, date,
+    groups: [{ doctorId: "d0", doctorName: "Dr. Example", counts: { booked: 0, completed: 0, cancelled: 0, no_show: 0 }, appointments: [] }],
+  }),
+}));
+vi.mock("@/app/admin/actions", () => ({ adminMarkCompleted: async () => ({ ok: true }), adminMarkNoShow: async () => ({ ok: true }), adminCancelAppointment: async () => ({ ok: true }) }));
 vi.mock("@/server/booking-service", async (orig) => ({ ...(await orig<object>()), listAppointments: async () => [] }));
 vi.mock("@/server/clinic", async (orig) => {
   const real = await orig<typeof import("@/server/clinic")>();
@@ -68,7 +75,7 @@ describe("demo wording", () => {
       book: await Book({ searchParams: Promise.resolve({}) }),
       bookWithService: await Book({ searchParams: Promise.resolve({ service: "general-consultation" }) }),
       appointments: await Appointments({ searchParams: Promise.resolve({ cancelled: "1", late: "1" }) }),
-      admin: await Admin(),
+      admin: await Admin({ searchParams: Promise.resolve({}) }),
       notFound: NotFound(),
       error: ErrorPage({ error: new Error("x"), reset: () => {} }),
       ...Object.fromEntries(Loading.map((L, i) => [`loading${i}`, L()])),
