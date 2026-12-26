@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${fraunces.variable} ${figtree.variable}`}>
       <body>
         <a className="a-skip" href="#content">Skip to content</a>
-        <div className="a-banner"><div className="a-wrap"><p>{BANNER_TEXT}</p></div></div>
+        <div className="a-banner" role="region" aria-label="Demo notice"><div className="a-wrap"><p>{BANNER_TEXT}</p></div></div>
         <SiteHeader name={CLINIC.name} loggedIn={Boolean(user)} />
         <main id="content" tabIndex={-1} className="a-main">{children}</main>
         <SiteFooter />
