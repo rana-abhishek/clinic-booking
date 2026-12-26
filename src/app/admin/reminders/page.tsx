@@ -1,6 +1,6 @@
-import { requireAdmin } from "@/server/auth";
+import { adminTitle, requireAdmin } from "@/server/auth";
 
-export const metadata = { title: "Reminder log" };
+export const generateMetadata = () => adminTitle("Reminder log");
 
 export default async function Page() {
   await requireAdmin();

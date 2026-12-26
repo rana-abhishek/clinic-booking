@@ -180,6 +180,13 @@ describe("walk-in and phone bookings", () => {
     expect((await sql`select 1 from users where phone = '9111111111' and is_admin`).length).toBe(0);
   });
 
+  it("rejects a name over 80 characters or of the wrong type, naming the field", async () => {
+    const long = await admin.addWalkIn(sql, adminUser, walk(await freeSlot(22), { name: "x".repeat(81) }));
+    expect(long).toMatchObject({ ok: false, reason: "invalid", field: "name" });
+    const wrong = await admin.addWalkIn(sql, adminUser, walk(await freeSlot(22), { name: 5 }));
+    expect(wrong).toMatchObject({ ok: false, field: "name" });
+  });
+
   it("returns slot_taken for a taken slot and creates no appointment", async () => {
     const s = await freeSlot(21);
     expect((await admin.addWalkIn(sql, adminUser, walk(s))).ok).toBe(true);
@@ -378,5 +385,44 @@ describe("reminder log", () => {
     expect(p2).toMatchObject({ ok: true, total: 3 });
     expect((p2 as { reminders: unknown[] }).reminders).toHaveLength(1);
     expect(await admin.listReminders(sql, adminUser, { from: "bad" })).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("free slots for the admin pickers and walk-in names", () => {
+  it("lists free slots, hides taken and blocked ones, and counts a reschedule's own time as free", async () => {
+    const s = await freeSlot(30);
+    const id = await book(patientA, s);
+    const forNew = await admin.freeSlots(sql, adminUser, { doctorId: gp.id, serviceId: gpService.id });
+    if (!forNew.ok) throw new Error(JSON.stringify(forNew));
+    expect(forNew.slots.length).toBeGreaterThan(0);
+    expect(forNew.slots.some((x) => x.date === s.date && x.time === s.time)).toBe(false);
+    const forMove = await admin.freeSlots(sql, adminUser, { appointmentId: id });
+    if (!forMove.ok) throw new Error(JSON.stringify(forMove));
+    expect(forMove.slots.some((x) => x.date === s.date && x.time === s.time)).toBe(true);
+    await admin.addDayOff(sql, adminUser, { doctorId: gp.id, date: s.date });
+    const blocked = await admin.freeSlots(sql, adminUser, { doctorId: gp.id, serviceId: gpService.id });
+    if (!blocked.ok) throw new Error(JSON.stringify(blocked));
+    expect(blocked.slots.some((x) => x.date === s.date)).toBe(false);
+    await admin.removeDayOff(sql, adminUser, { doctorId: gp.id, date: s.date });
+  });
+
+  it("rejects bad input, cancelled appointments and non-admins", async () => {
+    expect(await admin.freeSlots(sql, adminUser, {})).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await admin.freeSlots(sql, adminUser, { appointmentId: "nope" })).toMatchObject({ ok: false, reason: "not_found" });
+    expect(await admin.freeSlots(sql, adminUser, { doctorId: gp.id, serviceId: dentist.services[0]!.id })).toMatchObject({ ok: false, reason: "invalid" });
+    await expect(admin.freeSlots(sql, { id: patientA, displayName: "x", isAdmin: false }, {})).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("uses the typed name for a new patient and keeps an existing patient's name", async () => {
+    const s = await freeSlot(31);
+    const res = await admin.addWalkIn(sql, adminUser, walk(s, { patient: "9123456799", name: "Test Walkin Person" }));
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    const [u] = await sql<{ display_name: string }[]>`select display_name from users where id = ${res.patientId}`;
+    expect(u!.display_name).toBe("Test Walkin Person");
+    const again = await admin.addWalkIn(sql, adminUser, walk(await freeSlot(32), { patient: "9123456799", name: "Someone Else" }));
+    if (!again.ok) throw new Error(JSON.stringify(again));
+    expect(again.patientId).toBe(res.patientId);
+    expect((await sql<{ display_name: string }[]>`select display_name from users where id = ${res.patientId}`)[0]!.display_name).toBe("Test Walkin Person");
+    expect(await admin.addWalkIn(sql, adminUser, walk(await freeSlot(33), { name: 42 }))).toMatchObject({ ok: false, reason: "invalid" });
   });
 });

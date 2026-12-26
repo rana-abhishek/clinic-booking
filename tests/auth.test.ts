@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../src/server/session", () => ({ currentUserId: async () => state.userId }));
 vi.mock("../src/server/db", () => ({ getSql: () => async () => state.rows }));
 
-import { ForbiddenError, requireAdmin, requireUser } from "../src/server/auth";
+import { ForbiddenError, adminTitle, requireAdmin, requireUser } from "../src/server/auth";
 
 describe("authorization helpers", () => {
   beforeEach(() => {
@@ -36,5 +36,14 @@ describe("authorization helpers", () => {
   it("treats a deleted user as logged out", async () => {
     state.rows = [];
     await expect(requireAdmin()).rejects.toThrow("REDIRECT:/login");
+  });
+
+  it("titles admin pages for admins and with the 404 title for everyone else", async () => {
+    state.rows = [{ id: "u1", display_name: "Desk", is_admin: true }];
+    await expect(adminTitle("Today")).resolves.toEqual({ title: "Today" });
+    state.rows = [{ id: "u1", display_name: "Asha", is_admin: false }];
+    await expect(adminTitle("Today")).resolves.toEqual({ title: "Page not found" });
+    state.userId = null;
+    await expect(adminTitle("Today")).resolves.toEqual({ title: "Page not found" });
   });
 });

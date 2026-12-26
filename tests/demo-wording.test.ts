@@ -61,7 +61,7 @@ describe("demo wording", () => {
     const { default: Home } = await import("@/app/page");
     const { default: Book, metadata: bookMeta } = await import("@/app/book/page");
     const { default: Appointments, metadata: apptMeta } = await import("@/app/appointments/page");
-    const { default: Admin, metadata: adminMeta } = await import("@/app/admin/page");
+    const { default: Admin } = await import("@/app/admin/page");
     const { default: NotFound, metadata: nfMeta } = await import("@/app/not-found");
     const { default: ErrorPage } = await import("@/app/error");
     const Loading = [
@@ -86,6 +86,6 @@ describe("demo wording", () => {
       expect(copy, name).not.toMatch(FORBIDDEN);
       expect(copy, name).not.toMatch(/later stage|coming soon|placeholder/i);
     }
-    expect(JSON.stringify([bookMeta, apptMeta, adminMeta, nfMeta])).not.toMatch(FORBIDDEN);
+    expect(JSON.stringify([bookMeta, apptMeta, nfMeta])).not.toMatch(FORBIDDEN);
   });
 });

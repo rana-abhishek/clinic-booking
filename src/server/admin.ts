@@ -7,7 +7,7 @@ import { addDays, fromIst, istDate } from "../lib/time";
 import { ForbiddenError, type User } from "./auth";
 import { bookAppointment, rescheduleAppointment, SLOT_TAKEN } from "./booking";
 import { isChosen, isUuid, resolveSlot } from "./booking-service";
-import { loadCatalog } from "./clinic";
+import { loadCatalog, loadSlotView } from "./clinic";
 import { findOrCreatePatient, parseIdentifier } from "./login";
 
 /**
@@ -19,8 +19,8 @@ function assertAdmin(admin: User): void {
   if (!admin || admin.isAdmin !== true) throw new ForbiddenError();
 }
 
-export type Fail = { ok: false; reason: "invalid" | "not_found" | "slot_taken" | "conflict"; message: string };
-const fail = (reason: Fail["reason"], message: string): Fail => ({ ok: false, reason, message });
+export type Fail = { ok: false; reason: "invalid" | "not_found" | "slot_taken" | "conflict"; message: string; field?: "name" | "phone" | "doctor" | "service" | "slot" };
+const fail = (reason: Fail["reason"], message: string, field?: Fail["field"]): Fail => (field ? { ok: false, reason, message, field } : { ok: false, reason, message });
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const text = (v: unknown, max = 200) => (typeof v === "string" && v.trim().length <= max ? v.trim() : "");
 
@@ -56,10 +56,8 @@ export async function getToday(sql: Sql, admin: User, rawDate: unknown): Promise
   assertAdmin(admin);
   if (!isRealDate(rawDate)) return fail("invalid", "Choose a valid date.");
   const { lo, hi } = range(rawDate, rawDate);
-  const [doctors, rows] = await Promise.all([
-    sql<{ id: string; name: string }[]>`select id, name from doctors where active order by name`,
-    sql<Row[]>`${SELECT(sql)} where lower(a.during) >= ${lo}::timestamptz and lower(a.during) < ${hi}::timestamptz order by lower(a.during)`,
-  ]);
+  const doctors = await sql<{ id: string; name: string }[]>`select id, name from doctors where active order by name`;
+  const rows = await sql<Row[]>`${SELECT(sql)} where lower(a.during) >= ${lo}::timestamptz and lower(a.during) < ${hi}::timestamptz order by lower(a.during)`;
   const appts = rows.map(mapRow);
   const groups = doctors.map((d) => {
     const mine = appts.filter((a) => a.doctorId === d.id);
@@ -81,13 +79,11 @@ export async function getCalendar(sql: Sql, admin: User, raw: unknown) {
   const doctorId = (r.doctorId as string | null | undefined) ?? null;
   const to = r.view === "day" ? date : addDays(date, 6);
   const { lo, hi } = range(date, to);
-  const [rows, off] = await Promise.all([
-    sql<Row[]>`${SELECT(sql)} where lower(a.during) >= ${lo}::timestamptz and lower(a.during) < ${hi}::timestamptz
-      and (${doctorId}::uuid is null or a.doctor_id = ${doctorId}::uuid) order by lower(a.during)`,
-    sql<{ doctor_id: string; d: string; note: string | null }[]>`
+  const rows = await sql<Row[]>`${SELECT(sql)} where lower(a.during) >= ${lo}::timestamptz and lower(a.during) < ${hi}::timestamptz
+      and (${doctorId}::uuid is null or a.doctor_id = ${doctorId}::uuid) order by lower(a.during)`;
+  const off = await sql<{ doctor_id: string; d: string; note: string | null }[]>`
       select doctor_id, to_char(date, 'YYYY-MM-DD') as d, note from days_off
-      where date between ${date}::date and ${to}::date and (${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid) order by date`,
-  ]);
+      where date between ${date}::date and ${to}::date and (${doctorId}::uuid is null or doctor_id = ${doctorId}::uuid) order by date`;
   return {
     ok: true as const, view: r.view, from: date, to, appointments: rows.map(mapRow),
     daysOff: off.map((o) => ({ doctorId: o.doctor_id, date: o.d, note: o.note })),
@@ -122,10 +118,8 @@ export async function searchAppointments(sql: Sql, admin: User, raw: unknown) {
     and (${doctorId}::uuid is null or a.doctor_id = ${doctorId}::uuid)
     and (${status}::text is null or a.status = ${status}::text)
     and (${source}::text is null or a.source = ${source}::text)`;
-  const [rows, [count]] = await Promise.all([
-    sql<Row[]>`${SELECT(sql)} ${where} order by lower(a.during) desc, a.id limit ${pageSize} offset ${(page - 1) * pageSize}`,
-    sql<{ n: number }[]>`select count(*)::int as n from appointments a join users u on u.id = a.patient_id ${where}`,
-  ]);
+  const rows = await sql<Row[]>`${SELECT(sql)} ${where} order by lower(a.during) desc, a.id limit ${pageSize} offset ${(page - 1) * pageSize}`;
+  const [count] = await sql<{ n: number }[]>`select count(*)::int as n from appointments a join users u on u.id = a.patient_id ${where}`;
   return { ok: true as const, page, pageSize, total: count!.n, appointments: rows.map(mapRow) };
 }
 
@@ -171,14 +165,40 @@ export async function addWalkIn(sql: Sql, admin: User, raw: unknown, now: Date =
   const ident = typeof r.patient === "string" ? parseIdentifier(r.patient) : null;
   if (!ident) return fail("invalid", "Enter a valid mobile number or email.");
   if (!isUuid(r.doctorId) || !isUuid(r.serviceId)) return fail("invalid", "Choose a doctor and a service.");
+  if (r.name != null && (typeof r.name !== "string" || r.name.trim().length > 80)) return fail("invalid", "Enter a patient name of 80 characters or fewer.", "name");
+  const name = text(r.name, 80);
   const doctor = (await loadCatalog(sql)).find((d) => d.id === r.doctorId);
   const service = doctor?.services.find((s) => s.id === r.serviceId);
-  if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.");
+  if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.", "service");
   const chosen = await resolveSlot(sql, doctor, service, r.date, r.time, adminNow(now));
-  if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.");
-  const patientId = await findOrCreatePatient(sql, ident);
+  if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.", "slot");
+  const patientId = await findOrCreatePatient(sql, ident, name || undefined);
   const res = await bookAppointment(sql, { patientId, doctorId: doctor.id, serviceId: service.id, start: chosen.start, end: chosen.end, source: r.source });
   return res.ok ? { ok: true, id: res.id, patientId } : fail(res.reason, res.reason === "slot_taken" ? SLOT_TAKEN : res.message);
+}
+
+/**
+ * Free slots the admin may pick for a new walk-in (`doctorId` + `serviceId`) or a reschedule (`appointmentId`, same doctor
+ * and service, its own time counts as free). Same rules and live read as `addWalkIn` / `rescheduleByAdmin`.
+ */
+export async function freeSlots(sql: Sql, admin: User, raw: unknown, now: Date = new Date()): Promise<{ ok: true; slots: { date: string; time: string }[] } | Fail> {
+  assertAdmin(admin);
+  const r = rec(raw);
+  let doctorId = r.doctorId;
+  let serviceId = r.serviceId;
+  let exclude: string | undefined;
+  if (r.appointmentId != null) {
+    if (!isUuid(r.appointmentId)) return fail("not_found", "Appointment not found.");
+    const [a] = await sql<{ doctor_id: string; service_id: string }[]>`select doctor_id, service_id from appointments where id = ${r.appointmentId} and status = 'booked'`;
+    if (!a) return fail("not_found", "Appointment not found or no longer booked.");
+    [doctorId, serviceId, exclude] = [a.doctor_id, a.service_id, r.appointmentId];
+  }
+  if (!isUuid(doctorId) || !isUuid(serviceId)) return fail("invalid", "Choose a doctor and a service.");
+  const doctor = (await loadCatalog(sql)).find((d) => d.id === doctorId);
+  const service = doctor?.services.find((s) => s.id === serviceId);
+  if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.");
+  const view = await loadSlotView(sql, doctor, service, adminNow(now), exclude);
+  return { ok: true, slots: view.rule.filter((s) => view.isFree(s)).map((s) => ({ date: s.date, time: s.time })) };
 }
 
 // ---------- 4. Doctors, services, hours, days off ----------
@@ -195,13 +215,12 @@ export async function listDoctors(sql: Sql, admin: User): Promise<{ id: string; 
 
 export async function loadClinicAdmin(sql: Sql, admin: User): Promise<{ ok: true; doctors: AdminDoctor[] }> {
   assertAdmin(admin);
-  const [docs, svcs, hrs, off] = await Promise.all([
-    sql<{ id: string; name: string; speciality: string; active: boolean }[]>`select id, name, speciality, active from doctors order by name`,
-    sql<{ id: string; doctor_id: string; name: string; duration_minutes: number; fee_paise: number }[]>`select id, doctor_id, name, duration_minutes, fee_paise from services order by name`,
-    sql<{ doctor_id: string; weekday: number; start_time: string; end_time: string; lunch_start: string | null; lunch_end: string | null }[]>`
-      select doctor_id, weekday, start_time::text, end_time::text, lunch_start::text, lunch_end::text from weekly_hours order by weekday`,
-    sql<{ doctor_id: string; d: string; note: string | null }[]>`select doctor_id, to_char(date, 'YYYY-MM-DD') as d, note from days_off order by date`,
-  ]);
+  // Queries run one at a time: concurrent queries on the Supabase transaction pooler have hung pages on preview.
+  const docs = await sql<{ id: string; name: string; speciality: string; active: boolean }[]>`select id, name, speciality, active from doctors order by name`;
+  const svcs = await sql<{ id: string; doctor_id: string; name: string; duration_minutes: number; fee_paise: number }[]>`select id, doctor_id, name, duration_minutes, fee_paise from services order by name`;
+  const hrs = await sql<{ doctor_id: string; weekday: number; start_time: string; end_time: string; lunch_start: string | null; lunch_end: string | null }[]>`
+      select doctor_id, weekday, start_time::text, end_time::text, lunch_start::text, lunch_end::text from weekly_hours order by weekday`;
+  const off = await sql<{ doctor_id: string; d: string; note: string | null }[]>`select doctor_id, to_char(date, 'YYYY-MM-DD') as d, note from days_off order by date`;
   return {
     ok: true,
     doctors: docs.map((d) => ({
@@ -321,12 +340,10 @@ export async function listReminders(sql: Sql, admin: User, raw: unknown) {
   const hi = to ? fromIst(addDays(to as string, 1), "00:00").toISOString() : null;
   const where = sql`where (${lo}::timestamptz is null or l.scheduled_for >= ${lo}::timestamptz)
     and (${hi}::timestamptz is null or l.scheduled_for < ${hi}::timestamptz) and (${kind}::text is null or l.kind = ${kind}::text)`;
-  const [rows, [count]] = await Promise.all([
-    sql<{ appointment_id: string; kind: string; channel: string; scheduled_for: Date; body: string }[]>`
+  const rows = await sql<{ appointment_id: string; kind: string; channel: string; scheduled_for: Date; body: string }[]>`
       select l.appointment_id, l.kind, l.channel, l.scheduled_for, l.body from reminder_log l ${where}
-      order by l.scheduled_for desc, l.appointment_id limit ${pageSize} offset ${(page - 1) * pageSize}`,
-    sql<{ n: number }[]>`select count(*)::int as n from reminder_log l ${where}`,
-  ]);
+      order by l.scheduled_for desc, l.appointment_id limit ${pageSize} offset ${(page - 1) * pageSize}`;
+  const [count] = await sql<{ n: number }[]>`select count(*)::int as n from reminder_log l ${where}`;
   return {
     ok: true as const, page, pageSize, total: count!.n,
     reminders: rows.map((x) => ({ appointmentId: x.appointment_id, kind: x.kind, channel: x.channel, scheduledFor: x.scheduled_for, body: x.body })),

@@ -4,11 +4,11 @@ import { gridBounds, parseDateParam, parseViewParam, placeSpans, STATUS_LABEL, w
 import { formatDay, formatTime12 } from "@/lib/format";
 import { istDate, istTime, minutesOf } from "@/lib/time";
 import { listDoctors, getCalendar } from "@/server/admin";
-import { requireAdmin } from "@/server/auth";
+import { adminTitle, requireAdmin } from "@/server/auth";
 import { getSql } from "@/server/db";
 import { DateBar } from "../DateBar";
 
-export const metadata = { title: "Calendar" };
+export const generateMetadata = () => adminTitle("Calendar");
 export const dynamic = "force-dynamic";
 
 const PX_PER_MIN = 2.5;

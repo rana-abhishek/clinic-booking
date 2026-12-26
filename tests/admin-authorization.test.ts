@@ -48,7 +48,7 @@ const snapshot = async () => {
 describe("every admin server action is admin-only", () => {
   it("exports the expected list (a new action must be reviewed here)", () => {
     expect(Object.keys(actions).sort()).toEqual([
-      "adminAddDayOff", "adminAddWalkIn", "adminCalendar", "adminCancelAppointment", "adminListReminders", "adminLoadClinic",
+      "adminAddDayOff", "adminAddWalkIn", "adminCalendar", "adminCancelAppointment", "adminFreeSlots", "adminListReminders", "adminLoadClinic",
       "adminMarkCompleted", "adminMarkNoShow", "adminRemoveDayOff", "adminRescheduleAppointment", "adminSaveService",
       "adminSaveWeeklyHours", "adminSearchAppointments", "adminToday",
     ]);
@@ -68,6 +68,7 @@ describe("every admin server action is admin-only", () => {
       adminCancelAppointment: [appt!.id],
       adminRescheduleAppointment: [appt!.id, { date, time: "09:00" }],
       adminAddWalkIn: [{ patient: "9876543210", source: "walk_in", doctorId: doc!.id, serviceId: doc!.services[0]!.id, date, time: "09:00" }],
+      adminFreeSlots: [{ doctorId: doc!.id, serviceId: doc!.services[0]!.id }],
       adminLoadClinic: [],
       adminSaveService: [{ name: "Sneaky", durationMinutes: 20, feeRupees: 100, doctorIds: [doc!.id] }],
       adminSaveWeeklyHours: [doc!.id, []],
