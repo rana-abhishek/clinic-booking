@@ -97,7 +97,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       </div>
       <DateBar path="/admin/calendar" date={date} step={view === "day" ? 1 : 7} unit={view} keep={keep} />
       <div className="a-cal" role="region" aria-label={view === "day" ? "Day calendar" : "Week calendar"} tabIndex={0}>
-        <div className="a-cal-grid" style={{ gridTemplateColumns: `76px repeat(${Math.max(cols.length, 1)}, minmax(${view === "day" ? 190 : 180}px, 1fr))` }}>
+        <div className="a-cal-grid" style={{ gridTemplateColumns: `76px repeat(${Math.max(cols.length, 1)}, minmax(${view === "day" ? 190 : 140}px, 1fr))` }}>
           <div className="a-cal-corner" />
           {cols.map((c) => (
             <div key={c.key} className="a-cal-head">
