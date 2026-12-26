@@ -7,7 +7,7 @@ import { addDays, fromIst, istDate } from "../lib/time";
 import { ForbiddenError, type User } from "./auth";
 import { bookAppointment, rescheduleAppointment, SLOT_TAKEN } from "./booking";
 import { isChosen, isUuid, resolveSlot } from "./booking-service";
-import { loadCatalog } from "./clinic";
+import { loadCatalog, loadSlotView } from "./clinic";
 import { findOrCreatePatient, parseIdentifier } from "./login";
 
 /**
@@ -176,9 +176,35 @@ export async function addWalkIn(sql: Sql, admin: User, raw: unknown, now: Date =
   if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.");
   const chosen = await resolveSlot(sql, doctor, service, r.date, r.time, adminNow(now));
   if (!isChosen(chosen)) return fail("invalid", (chosen as { message?: string }).message ?? "That time is not available.");
-  const patientId = await findOrCreatePatient(sql, ident);
+  const name = text(r.name, 80);
+  if (r.name != null && typeof r.name !== "string") return fail("invalid", "Enter a valid patient name.");
+  const patientId = await findOrCreatePatient(sql, ident, name || undefined);
   const res = await bookAppointment(sql, { patientId, doctorId: doctor.id, serviceId: service.id, start: chosen.start, end: chosen.end, source: r.source });
   return res.ok ? { ok: true, id: res.id, patientId } : fail(res.reason, res.reason === "slot_taken" ? SLOT_TAKEN : res.message);
+}
+
+/**
+ * Free slots the admin may pick for a new walk-in (`doctorId` + `serviceId`) or a reschedule (`appointmentId`, same doctor
+ * and service, its own time counts as free). Same rules and live read as `addWalkIn` / `rescheduleByAdmin`.
+ */
+export async function freeSlots(sql: Sql, admin: User, raw: unknown, now: Date = new Date()): Promise<{ ok: true; slots: { date: string; time: string }[] } | Fail> {
+  assertAdmin(admin);
+  const r = rec(raw);
+  let doctorId = r.doctorId;
+  let serviceId = r.serviceId;
+  let exclude: string | undefined;
+  if (r.appointmentId != null) {
+    if (!isUuid(r.appointmentId)) return fail("not_found", "Appointment not found.");
+    const [a] = await sql<{ doctor_id: string; service_id: string }[]>`select doctor_id, service_id from appointments where id = ${r.appointmentId} and status = 'booked'`;
+    if (!a) return fail("not_found", "Appointment not found or no longer booked.");
+    [doctorId, serviceId, exclude] = [a.doctor_id, a.service_id, r.appointmentId];
+  }
+  if (!isUuid(doctorId) || !isUuid(serviceId)) return fail("invalid", "Choose a doctor and a service.");
+  const doctor = (await loadCatalog(sql)).find((d) => d.id === doctorId);
+  const service = doctor?.services.find((s) => s.id === serviceId);
+  if (!doctor || !service) return fail("invalid", "That doctor does not offer that service.");
+  const view = await loadSlotView(sql, doctor, service, adminNow(now), exclude);
+  return { ok: true, slots: view.rule.filter((s) => view.isFree(s)).map((s) => ({ date: s.date, time: s.time })) };
 }
 
 // ---------- 4. Doctors, services, hours, days off ----------

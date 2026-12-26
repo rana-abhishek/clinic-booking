@@ -46,6 +46,10 @@ export async function adminAddWalkIn(input: unknown) {
   const user = await requireAdmin();
   return done(await admin.addWalkIn(getSql(), user, input));
 }
+export async function adminFreeSlots(input: unknown) {
+  const user = await requireAdmin();
+  return admin.freeSlots(getSql(), user, input);
+}
 export async function adminLoadClinic() {
   const user = await requireAdmin();
   return admin.loadClinicAdmin(getSql(), user);
