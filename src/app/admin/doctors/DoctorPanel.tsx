@@ -21,8 +21,8 @@ export function DoctorPanel({ doctor, today }: { doctor: DoctorData; today: stri
         <div>
           <h3>Services and fees</h3>
           <ul className="a-adm-rows">
-            {doctor.services.map((s) => <li key={s.id} className="a-adm-row"><ServiceForm doctorId={doctor.id} service={s} /></li>)}
-            <li className="a-adm-row"><ServiceForm doctorId={doctor.id} /></li>
+            {doctor.services.map((s) => <li key={s.id} className="a-adm-row"><ServiceForm doctorId={doctor.id} doctorName={doctor.name} service={s} /></li>)}
+            <li className="a-adm-row"><ServiceForm doctorId={doctor.id} doctorName={doctor.name} /></li>
           </ul>
         </div>
         <div>
@@ -43,7 +43,7 @@ function Msg({ id, ok, error }: { id: string; ok: string; error: string }) {
     : <p id={id} role="status" className="a-muted">{ok}</p>;
 }
 
-function ServiceForm({ doctorId, service }: { doctorId: string; service?: ServiceData }) {
+function ServiceForm({ doctorId, doctorName, service }: { doctorId: string; doctorName?: string; service?: ServiceData }) {
   const uid = useId();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -71,7 +71,7 @@ function ServiceForm({ doctorId, service }: { doctorId: string; service?: Servic
 
   const shared = service && service.offeredBy.length > 1;
   return (
-    <form key={key} onSubmit={submit} aria-label={service ? `Edit ${service.name}` : "Add a service"} className="a-adm-svc">
+    <form key={key} onSubmit={submit} aria-label={service ? `Edit ${service.name} (${doctorName ?? doctorId})` : `Add a service for ${doctorName ?? doctorId}`} className="a-adm-svc">
       <div className="a-field">
         <label htmlFor={`${uid}-n`}>{service ? "Service" : "New service"}</label>
         <input id={`${uid}-n`} name="name" className="a-input" required maxLength={80} defaultValue={service?.name} aria-describedby={`${uid}-m`} />

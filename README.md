@@ -214,7 +214,7 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
   ```
 
 ## Demo login and demo limits
-- The login page shows the shared demo code and has "Try as" buttons for the sample accounts: `asha@example.com` (patient) and `frontdesk@example.com` (admin). Any other valid mobile number or email signs in as a new patient. Admins never come from the login.
+- The login page shows the shared demo code and has "Continue as patient" and "Continue as front desk" buttons for the sample accounts: `asha@example.com` (patient) and `frontdesk@example.com` (admin). Any other valid mobile number or email signs in as a new patient. Admins never come from the login.
 - Double booking is prevented by the Postgres exclusion constraint `appointments_no_overlap`. Patients can book up to 30 days ahead, at least 1 hour before the slot, and cancel or reschedule until 2 hours before.
 - Reminders are simulated: booking, 24 hour and 2 hour reminders, reschedule and cancel messages (WhatsApp/SMS and email, IST times, "Pay at clinic") are written to `reminder_log` in the same transaction as the booking change (`src/lib/reminders.ts`, `src/server/reminder-log.ts`). Nothing is ever sent. Patients see a preview on their appointment page.
 - **Nightly reset:** a Vercel Cron job (`vercel.json`, daily at 21:30 UTC, 3:00 am IST; Hobby plans allow daily only) calls `GET /api/cron/reset`, which requires `Authorization: Bearer $CRON_SECRET` (constant-time check, 401 otherwise, refuses if `CRON_SECRET` is unset) and then reseeds the sample data. Set `CRON_SECRET` in the Vercel project settings. All data is fictional.
@@ -270,6 +270,6 @@ Most changes are made by AI agents managed in Paperclip, under the rules in [`AG
 - **`DATABASE_URL is not set`**: copy the variables printed by `npm run db:local` into `.env.local` and restart `npm run dev`.
 - **Tests fail with a missing database in CI**: CI must provide `TEST_DATABASE_URL`; it fails rather than skips. Locally, leave it empty to use `embedded-postgres`.
 - **Wrong Node version**: run `source ~/.nvm/nvm.sh && nvm use` (the repo requires Node 22.x).
-- **"Try as" button says the sample account is unavailable**: the database is not seeded. Run `npm run db:seed`.
+- **A "Continue as" button says the sample account is unavailable**: the database is not seeded. Run `npm run db:seed`.
 - **Pages hang after the site was idle**: the app replaces its database pool after a short idle period to avoid dead sockets on Vercel (see `src/server/db.ts`).
 - **Supabase project paused**: unpause it in the Supabase dashboard (free projects pause after a week of inactivity).
