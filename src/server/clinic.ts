@@ -1,5 +1,6 @@
 import type { Sql } from "postgres";
 import { slugify } from "../lib/format";
+import { retryRead } from "./retry";
 import { addDays, istDate } from "../lib/time";
 import { generateSlots, type Busy, type Slot, type WeeklyHours } from "../lib/slots";
 
@@ -11,7 +12,7 @@ export type Doctor = {
 
 /** Active doctors with their services and weekly hours, read fresh from the database. */
 export async function loadCatalog(sql: Sql): Promise<Doctor[]> {
-  const [docs, services, hours] = await Promise.all([
+  const [docs, services, hours] = await retryRead(() => Promise.all([
     sql<{ id: string; name: string; speciality: string; initials: string }[]>`
       select id, name, speciality, initials from doctors where active order by name`,
     sql<{ id: string; doctor_id: string; name: string; duration_minutes: number; fee_paise: number }[]>`
@@ -19,7 +20,7 @@ export async function loadCatalog(sql: Sql): Promise<Doctor[]> {
     sql<{ doctor_id: string; weekday: number; start_time: string; end_time: string; lunch_start: string | null; lunch_end: string | null }[]>`
       select doctor_id, weekday, start_time::text, end_time::text, lunch_start::text, lunch_end::text
       from weekly_hours order by weekday`,
-  ]);
+  ]));
   return docs.map((d) => ({
     id: d.id, name: d.name, slug: slugify(d.name), speciality: d.speciality, initials: d.initials,
     services: services.filter((s) => s.doctor_id === d.id).map((s) => ({
@@ -64,13 +65,13 @@ export type SlotView = {
  * `excludeAppointmentId` ignores one appointment, so a reschedule sees its own old time as free.
  */
 export async function loadSlotView(sql: Sql, doctor: Doctor, service: ServiceRow, now: Date, excludeAppointmentId?: string): Promise<SlotView> {
-  const [off, busy] = await Promise.all([
+  const [off, busy] = await retryRead(() => Promise.all([
     sql<{ d: string }[]>`select to_char(date, 'YYYY-MM-DD') as d from days_off where doctor_id = ${doctor.id}`,
     sql<{ s: Date; e: Date }[]>`
       select lower(during) as s, upper(during) as e from appointments
       where doctor_id = ${doctor.id} and status <> 'cancelled' and upper(during) > ${now.toISOString()}::timestamptz
         and (${excludeAppointmentId ?? null}::uuid is null or id <> ${excludeAppointmentId ?? null}::uuid)`,
-  ]);
+  ]));
   const daysOff = off.map((r) => r.d);
   const base = { hours: doctor.hours, daysOff, durationMinutes: service.durationMinutes, now };
   const booked: Busy[] = busy.map((b) => ({ start: b.s, end: b.e }));
@@ -89,13 +90,13 @@ export async function loadSlotView(sql: Sql, doctor: Doctor, service: ServiceRow
 export async function loadNextAvailable(sql: Sql, doctors: readonly Doctor[], now: Date, windowDays: number) {
   const ids = doctors.map((d) => d.id);
   if (ids.length === 0) return new Map<string, { slot: Slot; service: ServiceRow }>();
-  const [off, busy] = await Promise.all([
+  const [off, busy] = await retryRead(() => Promise.all([
     sql<{ doctor_id: string; d: string }[]>`
       select doctor_id, to_char(date, 'YYYY-MM-DD') as d from days_off where doctor_id in ${sql(ids)}`,
     sql<{ doctor_id: string; s: Date; e: Date }[]>`
       select doctor_id, lower(during) as s, upper(during) as e from appointments
       where doctor_id in ${sql(ids)} and status <> 'cancelled' and upper(during) > ${now.toISOString()}::timestamptz`,
-  ]);
+  ]));
   const limit = addDays(istDate(now), windowDays);
   const result = new Map<string, { slot: Slot; service: ServiceRow }>();
   for (const doctor of doctors) {

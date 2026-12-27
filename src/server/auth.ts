@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSql } from "./db";
+import { retryRead } from "./retry";
 import { currentUserId } from "./session";
 
 export const loginPath = (next?: string) => (next ? `/login?next=${encodeURIComponent(next)}` : "/login");
@@ -18,8 +19,8 @@ export class ForbiddenError extends Error {
 export const getUser = cache(async (): Promise<User | null> => {
   const id = await currentUserId();
   if (!id) return null;
-  const [row] = await getSql()<{ id: string; display_name: string; is_admin: boolean }[]>`
-    select id, display_name, is_admin from users where id = ${id}`;
+  const [row] = await retryRead(() => getSql()<{ id: string; display_name: string; is_admin: boolean }[]>`
+    select id, display_name, is_admin from users where id = ${id}`);
   return row ? { id: row.id, displayName: row.display_name, isAdmin: row.is_admin } : null;
 });
 

@@ -35,6 +35,10 @@ export function getSql() {
   globalThis.__sql ??= postgres(url, {
     prepare: false,
     max: 3,
+    // Supabase's pooler (Supavisor < 2.10) never answers pipelined queries, so send one per connection at a time.
+    max_pipeline: 1,
+    // Backstop (seconds) for a pooler that stops answering: the query rejects and the pool reconnects.
+    query_timeout: 5,
     connect_timeout: 10,
     idle_timeout: 10,
     max_lifetime: 300,
