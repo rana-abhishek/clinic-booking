@@ -10,7 +10,7 @@ import { bookAppointment, cancelAppointment, rescheduleAppointment, SLOT_TAKEN }
 import { isChosen, isUuid, resolveSlot } from "./booking-service";
 import { loadCatalog, loadSlotView } from "./clinic";
 import { resetDemoData } from "./demo-data";
-import { findOrCreatePatient, parseIdentifier } from "./login";
+import { findOrCreatePatient, parseContact } from "./login";
 
 /**
  * Admin server logic. Every function takes the admin returned by `requireAdmin()` (called first in each server
@@ -168,7 +168,7 @@ export async function addWalkIn(sql: Sql, admin: User, raw: unknown, now: Date =
   assertAdmin(admin);
   const r = rec(raw);
   if (r.source !== "walk_in" && r.source !== "phone") return fail("invalid", "Source must be walk-in or phone.");
-  const ident = typeof r.patient === "string" ? parseIdentifier(r.patient) : null;
+  const ident = typeof r.patient === "string" ? parseContact(r.patient) : null;
   if (!ident) return fail("invalid", "Enter a valid mobile number or email.");
   if (!isUuid(r.doctorId) || !isUuid(r.serviceId)) return fail("invalid", "Choose a doctor and a service.");
   if (r.name != null && (typeof r.name !== "string" || r.name.trim().length > 80)) return fail("invalid", "Enter a patient name of 80 characters or fewer.", "name");

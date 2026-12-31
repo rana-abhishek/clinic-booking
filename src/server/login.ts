@@ -2,12 +2,10 @@ import "server-only";
 import type { Sql } from "postgres";
 import { DEMO_ADMIN_EMAIL, DEMO_PATIENT_EMAIL } from "./demo-data";
 
-export const DEMO_CODE = "246810";
-
 export type Identifier = { email: string } | { phone: string };
 
-/** Accepts an email or an Indian mobile number. Returns null if it looks like neither. */
-export function parseIdentifier(raw: string): Identifier | null {
+/** Front desk walk-in lookup: accepts an email or an Indian mobile number. Returns null if it looks like neither. */
+export function parseContact(raw: string): Identifier | null {
   const v = raw.trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254) return { email: v.toLowerCase() };
   const digits = v.replace(/[\s-]/g, "").replace(/^(\+91|0)/, "");

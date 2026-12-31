@@ -4,7 +4,7 @@ A public demo of an online appointment booking site for a small, fictional clini
 
 **Everything is made up. No message (SMS, WhatsApp, email) is ever sent, and no payment is ever taken.**
 
-> **Warning: the login is a shared-code demo login and is NOT safe for production.** The code is shown on the login page and works for every account. Anyone can sign in as any mobile number or email, and there are one-click sample patient and admin accounts. Do not enter real details, and do not reuse this login for a real clinic.
+> **Warning: this is a demo and is NOT safe for production.** Patients sign in with Google (Supabase Auth). The "Continue as patient" and "Continue as front desk" sample accounts are open to anyone. Do not enter real details, and do not reuse this login for a real clinic.
 
 ## Links
 - Live site: <https://clinic.abhishekrana.dev> (demo only, hidden from search engines)
@@ -196,15 +196,16 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
 - `DATABASE_URL`: Supabase transaction-pooler URL, used by the app at runtime
 - `MIGRATION_DATABASE_URL`: direct or session-pooler URL, used by `db:migrate`, `db:seed` and `make-admin`
 - `SESSION_SECRET`: 32+ random characters, signs the session cookie
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: used only on the server for the Google sign-in step (Supabase Auth, PKCE). If either is empty the Google button is disabled and everything else works. The Supabase redirect allow list must include `<origin>/auth/callback`
 - `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`: optional; analytics does nothing if missing
 - `CRON_SECRET`: random secret (16+ characters). Vercel Cron sends it as `Authorization: Bearer ...` to `/api/cron/reset`; without it that route always answers 401
 - `TEST_DATABASE_URL`: throwaway Postgres for tests (CI provides it; locally `embedded-postgres` is used if empty)
 
 ## Database, migrations and seed data
-- Migrations are plain SQL in `db/migrations/`, applied in name order and recorded in `schema_migrations`. Current files: `001_init.sql` (schema) and `002_lockdown_defaults.sql` (no default grants for Supabase `anon` and `authenticated`).
+- Migrations are plain SQL in `db/migrations/`, applied in name order and recorded in `schema_migrations`. Current files: `001_init.sql` (schema), `002_lockdown_defaults.sql` (no default grants for Supabase `anon` and `authenticated`) and `003_remove_shared_code_patients.sql` (one-off: deletes every non-admin user who is not a seeded sample patient, with their appointments and reminders).
 - Every table has row level security on, no policies and no grants for the Supabase API roles. Only server code reaches the database.
 - Seed data (`npm run db:seed`, `resetDemoData`): Tulsi Court Clinic, 4 doctors with services and hours, a few days off, sample patients and one sample admin. It uses reserved `example.com` emails and phone numbers starting with 0, which cannot belong to a real person.
-- **Creating an admin:** nothing in the app can make an admin. Log in once with the email or mobile, then:
+- **Creating an admin:** nothing in the app can make an admin. Sign in once with Google, then:
   ```bash
   DATABASE_URL=... npm run make-admin -- <email-or-phone>
   ```
@@ -214,7 +215,7 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
   ```
 
 ## Demo login and demo limits
-- The login page shows the shared demo code and has "Continue as patient" and "Continue as front desk" buttons for the sample accounts: `asha@example.com` (patient) and `frontdesk@example.com` (admin). Any other valid mobile number or email signs in as a new patient. Admins never come from the login.
+- The login page has "Continue with Google" (patients only: finds or creates a patient by verified email; an email that belongs to an admin or a sample account is refused) and "Continue as patient" / "Continue as front desk" buttons for the sample accounts `asha@example.com` and `frontdesk@example.com`, which anyone can use. Supabase Auth is used only for the Google step; the app keeps its own signed session cookie. Admins never come from the login.
 - Double booking is prevented by the Postgres exclusion constraint `appointments_no_overlap`. Patients can book up to 30 days ahead, at least 1 hour before the slot, and cancel or reschedule until 2 hours before.
 - Reminders are simulated: booking, 24 hour and 2 hour reminders, reschedule and cancel messages (WhatsApp/SMS and email, IST times, "Pay at clinic") are written to `reminder_log` in the same transaction as the booking change (`src/lib/reminders.ts`, `src/server/reminder-log.ts`). Nothing is ever sent. Patients see a preview on their appointment page.
 - **Nightly reset:** a Vercel Cron job (`vercel.json`, daily at 21:30 UTC, 3:00 am IST; Hobby plans allow daily only) calls `GET /api/cron/reset`, which requires `Authorization: Bearer $CRON_SECRET` (constant-time check, 401 otherwise, refuses if `CRON_SECRET` is unset) and then reseeds the sample data. Set `CRON_SECRET` in the Vercel project settings. All data is fictional.

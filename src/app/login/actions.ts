@@ -1,18 +1,29 @@
 "use server";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/next-path";
 import { getSql } from "@/server/db";
-import { DEMO_CODE, findOrCreatePatient, parseIdentifier, sampleAccountId } from "@/server/login";
+import { PKCE_COOKIE, PKCE_MAX_AGE_SECONDS, authorizeUrl, googleConfig, newPkce, packPkce } from "@/server/google-auth";
+import { sampleAccountId } from "@/server/login";
 import { clearSessionCookie, setSessionCookie } from "@/server/session";
 
-export type LoginState = { error?: string };
+export async function googleLogin(form: FormData) {
+  const cfg = googleConfig();
+  if (!cfg) redirect("/login?error=unavailable");
+  const origin = await requestOrigin();
+  const { verifier, challenge } = newPkce();
+  (await cookies()).set(PKCE_COOKIE, packPkce(verifier, safeNextPath(form.get("next"))), {
+    httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: PKCE_MAX_AGE_SECONDS,
+  });
+  redirect(authorizeUrl(cfg, `${origin}/auth/callback`, challenge));
+}
 
-export async function login(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const id = parseIdentifier(String(form.get("identifier") ?? ""));
-  if (!id) return { error: "Enter a 10-digit mobile number or an email address." };
-  if (String(form.get("code") ?? "").trim() !== DEMO_CODE) return { error: `That code is not right. Enter ${DEMO_CODE}.` };
-  await setSessionCookie(await findOrCreatePatient(getSql(), id));
-  redirect(safeNextPath(form.get("next")));
+/** Origin of this request. Supabase only honours redirect_to values on its allow list, so a forged Host cannot send anyone elsewhere. */
+async function requestOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return new URL(`${proto}://${host}`).origin;
 }
 
 export async function quickLogin(form: FormData) {
