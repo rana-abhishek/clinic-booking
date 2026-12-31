@@ -4,7 +4,7 @@ import { addDays, fromIst, istDate } from "../lib/time";
 import { recordReminders } from "./reminder-log";
 
 // Seed data: reserved example.com emails and 000000000x phone numbers. The numbers start with 0, so they are not valid
-// Indian mobiles (login accepts only 6-9 first) and cannot belong to anyone. The login screen stays on the demo code.
+// Indian mobiles and cannot belong to anyone.
 export const CLINIC = {
   name: "Tulsi Court Clinic",
   address: ["Ground floor, Tulsi Court", "12 Example Road", "Pune 000000"],

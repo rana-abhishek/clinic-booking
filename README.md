@@ -4,7 +4,7 @@ A public demo of an online appointment booking site for a small, fictional clini
 
 **Everything is made up. No message (SMS, WhatsApp, email) is ever sent, and no payment is ever taken.**
 
-> **Warning: the login is a shared-code demo login and is NOT safe for production.** The code is shown on the login page and works for every account. Anyone can sign in as any mobile number or email, and there are one-click sample patient and admin accounts. Do not enter real details, and do not reuse this login for a real clinic.
+> **Warning: this is a demo.** Patients sign in with Google (through Supabase Auth, Google step only; our own signed cookie is the session). There are also one-click sample patient and sample admin logins that anyone can use, so do not enter real details and do not reuse this login for a real clinic. Google sign-in only ever creates or finds a patient, never an admin.
 
 ## Links
 - Live site: <https://clinic.abhishekrana.dev> (demo only, hidden from search engines)
@@ -69,7 +69,8 @@ src/app/                   Pages, layouts and server actions (App Router)
   admin/                   Admin area: Today, Calendar, placeholders
   appointments/            Patient appointment list and detail
   book/                    Booking flow
-  login/                   Demo login
+  login/                   Login page (Google + sample logins)
+  auth/                    Google sign-in start and `/auth/callback` (server-side PKCE exchange)
 src/lib/                   Pure logic: slots, cancel rule, time, formatting, analytics
 src/server/                Server-only code: db, auth, session, booking, admin, seed data
 tests/                     Vitest unit and integration tests
@@ -196,6 +197,7 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
 - `DATABASE_URL`: Supabase transaction-pooler URL, used by the app at runtime
 - `MIGRATION_DATABASE_URL`: direct or session-pooler URL, used by `db:migrate`, `db:seed` and `make-admin`
 - `SESSION_SECRET`: 32+ random characters, signs the session cookie
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: public Supabase values for Google sign-in (Auth). Optional; without them the Google button is disabled
 - `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`: optional; analytics does nothing if missing
 - `CRON_SECRET`: random secret (16+ characters). Vercel Cron sends it as `Authorization: Bearer ...` to `/api/cron/reset`; without it that route always answers 401
 - `TEST_DATABASE_URL`: throwaway Postgres for tests (CI provides it; locally `embedded-postgres` is used if empty)
@@ -214,7 +216,9 @@ Copy `.env.example` to `.env.local` and fill in values. Never commit `.env*` fil
   ```
 
 ## Demo login and demo limits
-- The login page shows the shared demo code and has "Continue as patient" and "Continue as front desk" buttons for the sample accounts: `asha@example.com` (patient) and `frontdesk@example.com` (admin). Any other valid mobile number or email signs in as a new patient. Admins never come from the login.
+- The login page has "Continue with Google" and the "Continue as patient" and "Continue as front desk" buttons for the sample accounts: `asha@example.com` (patient) and `frontdesk@example.com` (admin). Google sign-in accepts only a Google account with a verified email, and only finds or creates a patient. If the Google account's email matches an admin, sign-in is refused. Admins never come from the login.
+- **Google sign-in setup.** Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (both public values) in Vercel, enable the Google provider in Supabase, and add `https://<site>/auth/callback` to the Supabase redirect URLs. If either variable is missing the Google button is shown disabled and the sample logins still work. (These two names are documented here, not in `.env.example`, which is a protected file.)
+- **One-off cleanup** after the move off the shared code: `npm run cleanup:shared-code -- --yes-delete` permanently deletes every non-admin, non-sample patient and their appointments (`src/server/cleanup.ts`). Run it once, only when the owner says so.
 - Double booking is prevented by the Postgres exclusion constraint `appointments_no_overlap`. Patients can book up to 30 days ahead, at least 1 hour before the slot, and cancel or reschedule until 2 hours before.
 - Reminders are simulated: booking, 24 hour and 2 hour reminders, reschedule and cancel messages (WhatsApp/SMS and email, IST times, "Pay at clinic") are written to `reminder_log` in the same transaction as the booking change (`src/lib/reminders.ts`, `src/server/reminder-log.ts`). Nothing is ever sent. Patients see a preview on their appointment page.
 - **Nightly reset:** a Vercel Cron job (`vercel.json`, daily at 21:30 UTC, 3:00 am IST; Hobby plans allow daily only) calls `GET /api/cron/reset`, which requires `Authorization: Bearer $CRON_SECRET` (constant-time check, 401 otherwise, refuses if `CRON_SECRET` is unset) and then reseeds the sample data. Set `CRON_SECRET` in the Vercel project settings. All data is fictional.
@@ -236,7 +240,7 @@ Vercel's own Git integration is off (`vercel.json`); only this workflow deploys.
 | `MIGRATION_DATABASE_URL` | Migrating the production database before deploy |
 
 ### Runtime variables (names only)
-Set in the Vercel project, not in GitHub: `DATABASE_URL`, `SESSION_SECRET`, and optionally `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`. CI itself uses `TEST_DATABASE_URL` and a CI-only `SESSION_SECRET` that is set in the workflow file and never used in production.
+Set in the Vercel project, not in GitHub: `DATABASE_URL`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and optionally `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`. CI itself uses `TEST_DATABASE_URL` and a CI-only `SESSION_SECRET` that is set in the workflow file and never used in production.
 
 ## Accessibility, security and privacy
 - **Accessibility:** a calm, high-contrast design (contrast ratios are in `DESIGN.md`), body text at least 16px, visible focus, semantic HTML, labelled forms, and a mobile menu button that closes with Escape. Screens are designed for 390px and 1440px wide.
@@ -247,7 +251,7 @@ Set in the Vercel project, not in GitHub: `DATABASE_URL`, `SESSION_SECRET`, and 
 - **No messages are sent.** No SMS, WhatsApp, email or push.
 - **Analytics** is optional and never sends names, phone numbers or emails. Autocapture and session recording are off, and URLs are scrubbed of query strings and ids.
 - **Demo notice:** one banner at the top of every page, and `noindex` plus `robots.txt` keep the site out of search results.
-- **No rate limit on the demo login.** It is a demo, which is one more reason never to use it for real.
+- **No rate limit on the sample logins.** They are open to anyone by design.
 
 ## How the agents work on this repo
 Most changes are made by AI agents managed in Paperclip, under the rules in [`AGENTS.md`](AGENTS.md):

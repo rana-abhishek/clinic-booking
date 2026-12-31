@@ -2,11 +2,9 @@ import "server-only";
 import type { Sql } from "postgres";
 import { DEMO_ADMIN_EMAIL, DEMO_PATIENT_EMAIL } from "./demo-data";
 
-export const DEMO_CODE = "246810";
-
 export type Identifier = { email: string } | { phone: string };
 
-/** Accepts an email or an Indian mobile number. Returns null if it looks like neither. */
+/** Used by the admin walk-in form only (not a login path). Accepts an email or an Indian mobile number. Returns null if it looks like neither. */
 export function parseIdentifier(raw: string): Identifier | null {
   const v = raw.trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254) return { email: v.toLowerCase() };
@@ -15,7 +13,7 @@ export function parseIdentifier(raw: string): Identifier | null {
   return null;
 }
 
-/** Finds the user, or creates a PATIENT. Never creates or promotes an admin. */
+/** Walk-in booking: finds the user, or creates a PATIENT. Never creates or promotes an admin. */
 export async function findOrCreatePatient(sql: Sql, id: Identifier, name?: string): Promise<string> {
   const [email, phone] = "email" in id ? [id.email, null] : [null, id.phone];
   const [found] = await sql<{ id: string }[]>`
