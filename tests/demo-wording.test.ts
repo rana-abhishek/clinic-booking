@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/font/google", () => ({ Fraunces: () => ({ variable: "f" }), Figtree: () => ({ variable: "g" }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push() {}, replace() {} }), redirect() {}, notFound() {} }));
 vi.mock("@/app/book/actions", () => ({ submitBooking: async () => ({}) }));
-vi.mock("@/app/login/actions", () => ({ login: async () => ({}), quickLogin: async () => {}, logout: async () => {} }));
+vi.mock("@/app/login/actions", () => ({ quickLogin: async () => {}, logout: async () => {} }));
 vi.mock("@/app/Analytics", () => ({ Analytics: () => null }));
 vi.mock("@/lib/analytics", () => ({ initAnalytics: async () => {}, trackEvent: () => {} }));
 vi.mock("@/server/db", () => ({ getSql: () => ({}) }));

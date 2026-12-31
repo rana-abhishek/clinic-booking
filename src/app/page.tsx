@@ -12,7 +12,7 @@ const WINDOW_DAYS = 7;
 const STEPS = [
   { t: "Choose a service and doctor", d: "Pick what you need. If only one doctor offers it, we choose them for you." },
   { t: "Pick a day and time", d: "See open times for the coming month. Taken times are marked." },
-  { t: "Log in and confirm", d: "Use your mobile number or email. You see your confirmation straight away." },
+  { t: "Log in and confirm", d: "Sign in with Google. You see your confirmation straight away." },
 ];
 const BRING = ["Any earlier prescriptions or reports", "A list of the medicines you take now", "Your phone, so we can find your booking"];
 
